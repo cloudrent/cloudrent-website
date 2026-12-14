@@ -272,6 +272,7 @@ export default function HomePageClient({ campaignLive = false }: { campaignLive?
         <>
           {/* December 2026 Switch campaign takeover (see src/campaigns/dec2026Switch.ts) */}
           <SwitchHomeHero />
+          <SwitchMigrationSection />
           <div className="relative z-10 border-t border-white/[0.05] bg-black/20 py-8">
             <div className="mx-auto max-w-7xl">
               <LogoMarquee />
@@ -280,7 +281,6 @@ export default function HomePageClient({ campaignLive = false }: { campaignLive?
               </div>
             </div>
           </div>
-          <SwitchMigrationSection />
         </>
       ) : (
         <HeroSection variant="homepage" onScorecardClick={() => setShowScorecard(true)} />
