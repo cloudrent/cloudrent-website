@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { X, Bot, Clock, Search, Sparkles, MessageSquare } from 'lucide-react'
 import { usePopupSuppression } from '@/hooks/usePopupSuppression'
+import { useHomeTakeoverLive } from '@/hooks/useHomeTakeoverLive'
 import { useExitIntent } from '@/hooks/useExitIntent'
 
 const STORAGE_KEY = 'crp_ai_popup_suppressed'
@@ -44,7 +45,10 @@ export function AIVisibilityPopup() {
 
   const { isSuppressed, suppress } = usePopupSuppression(STORAGE_KEY)
 
-  const isExcluded = EXCLUDED_PATHS.some((path) => pathname.includes(path))
+  // December 2026 Switch campaign: no popups on the home page while the takeover runs.
+  const takeoverLive = useHomeTakeoverLive(false)
+  const isExcluded =
+    EXCLUDED_PATHS.some((path) => pathname.includes(path)) || (takeoverLive && pathname === '/')
 
   // Watch for Revenue popup visibility changes
   useEffect(() => {
