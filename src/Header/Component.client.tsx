@@ -117,7 +117,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data, campaignLive =
       <header className="container relative z-[60]" {...(theme ? { 'data-theme': theme } : {})}>
         <div className="flex items-center justify-between py-4">
           <Link href="/" aria-label="CloudRent Pro home">
-            <LogoWordmark className="invert dark:invert-0" />
+            <LogoWordmark imageClassName="invert dark:invert-0" />
           </Link>
 
           {/* Desktop Navigation */}

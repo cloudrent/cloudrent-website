@@ -3,13 +3,15 @@ import React from 'react'
 
 interface Props {
   className?: string
+  /** Classes for the wordmark image only, so the purple badge is never inverted. */
+  imageClassName?: string
 }
 
 /**
  * Horizontal CloudRent wordmark with the "Pro" badge, as used in the
  * https://app.cloudrent.me/switch header. White artwork, for dark backgrounds.
  */
-export const LogoWordmark = ({ className }: Props) => {
+export const LogoWordmark = ({ className, imageClassName }: Props) => {
   return (
     <span className={clsx('flex items-center gap-2', className)}>
       <img
@@ -19,7 +21,10 @@ export const LogoWordmark = ({ className }: Props) => {
         loading="eager"
         fetchPriority="high"
         decoding="async"
-        className="block h-[26px] w-auto max-w-[175px] lg:h-8 lg:max-w-[210px]"
+        className={clsx(
+          'block h-[26px] w-auto max-w-[175px] lg:h-8 lg:max-w-[210px]',
+          imageClassName,
+        )}
         src="/images/CloudRent-logo.svg"
       />
       <span
