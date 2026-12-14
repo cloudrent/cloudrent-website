@@ -7,7 +7,7 @@ import { Menu, X, Search, Phone } from 'lucide-react'
 
 import type { Header } from '@/payload-types'
 
-import { Logo } from '@/components/Logo/Logo'
+import { LogoWordmark } from '@/components/Logo/LogoWordmark'
 import { CAMPAIGN_URL, HEADER_CTA } from '@/campaigns/dec2026Switch'
 import { useHomeTakeoverLive } from '@/hooks/useHomeTakeoverLive'
 import { HeaderNav } from './Nav'
@@ -116,8 +116,8 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data, campaignLive =
       {/* Main Header */}
       <header className="container relative z-[60]" {...(theme ? { 'data-theme': theme } : {})}>
         <div className="flex items-center justify-between py-4">
-          <Link href="/">
-            <Logo loading="eager" priority="high" className="invert dark:invert-0" />
+          <Link href="/" aria-label="CloudRent Pro home">
+            <LogoWordmark className="invert dark:invert-0" />
           </Link>
 
           {/* Desktop Navigation */}

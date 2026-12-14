@@ -69,3 +69,7 @@ Screenshots dropped at Ron's request (2026-12-14). Ron reviews the Vercel previe
 
 ## Follow-up (not started)
 - Turn one of the popups into a data migration popup. Ron to say which popup, when, and the copy and link.
+
+## Revision 3 (Ron, 2026-12-14)
+- [x] The site-wide header logo is now the /switch wordmark with the "Pro" badge (`public/images/CloudRent-logo.svg`, copied byte-for-byte from cloudrent-pro `client/public/assets/`), 32 px desktop and 26 px mobile, as on /switch. This is a permanent change, not tied to the campaign flag, in its own commit so it can ship on its own. The footer keeps the hexagon logo.
+- Note: the wordmark SVG is 344 KB because it embeds a PNG. The hexagon it replaces in the header is 196 KB.
