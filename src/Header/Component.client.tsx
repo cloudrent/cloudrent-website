@@ -3,7 +3,7 @@ import { useHeaderTheme } from '@/providers/HeaderTheme'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
-import { Menu, X, Search, Phone } from 'lucide-react'
+import { Menu, X, Search } from 'lucide-react'
 
 import type { Header } from '@/payload-types'
 
@@ -67,13 +67,8 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data, campaignLive =
       {/* Top Utility Bar */}
       <div className="hidden lg:block border-b border-white/10 bg-black/20 relative z-[60]">
         <div className="container flex items-center justify-between py-2">
-          {/* Left - Phone & tagline */}
+          {/* Left - tagline (phone number removed; it stays on /contact and in structured data) */}
           <div className="flex items-center gap-6 text-sm">
-            <a href="tel:+61731712948" className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors">
-              <Phone className="h-3.5 w-3.5" />
-              <span>+61 7 3171 2948</span>
-            </a>
-            <span className="text-gray-500">|</span>
             <span className="text-gray-400"><span className="text-lg">🇦🇺</span> 100% Australian Built & Owned</span>
           </div>
 

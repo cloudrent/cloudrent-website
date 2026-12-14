@@ -73,3 +73,7 @@ Screenshots dropped at Ron's request (2026-12-14). Ron reviews the Vercel previe
 ## Revision 3 (Ron, 2026-12-14)
 - [x] The site-wide header logo is now the /switch wordmark with the "Pro" badge (`public/images/CloudRent-logo.svg`, copied byte-for-byte from cloudrent-pro `client/public/assets/`), 32 px desktop and 26 px mobile, as on /switch. This is a permanent change, not tied to the campaign flag, in its own commit so it can ship on its own. The footer keeps the hexagon logo.
 - Note: the wordmark SVG is 344 KB because it embeds a PNG. The hexagon it replaces in the header is 196 KB.
+
+## Revision 4 (Ron, 2026-12-14)
+- [x] Removed the phone number from the desktop top bar on every page. It stays on /contact and in the Organization structured data. "100% Australian Built & Owned" is kept.
+- Ron asked for production. Production is Vercel's deploy from `main`. CC opened the PR, and the merge to `main` is Ron's.
