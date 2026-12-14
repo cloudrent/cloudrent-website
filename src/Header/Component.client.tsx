@@ -8,10 +8,20 @@ import { Menu, X, Search, Phone } from 'lucide-react'
 import type { Header } from '@/payload-types'
 
 import { Logo } from '@/components/Logo/Logo'
+import { CAMPAIGN_URL, HEADER_CTA } from '@/campaigns/dec2026Switch'
+import { useHomeTakeoverLive } from '@/hooks/useHomeTakeoverLive'
 import { HeaderNav } from './Nav'
 
 interface HeaderClientProps {
   data: Header
+  /** December 2026 Switch campaign: server-rendered live state. */
+  campaignLive?: boolean
+}
+
+/** Yellow campaign button, matching the /switch gold button. */
+const CAMPAIGN_CTA_STYLE: React.CSSProperties = {
+  background: 'linear-gradient(#ffe13d, #ffc51c)',
+  color: '#0a0b21',
 }
 
 // Mobile nav links
@@ -31,12 +41,15 @@ const mobileNavLinks: { label: string; href: string; external?: boolean }[] = [
   { label: 'Login', href: 'https://app.cloudrent.me', external: true },
 ]
 
-export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
+export const HeaderClient: React.FC<HeaderClientProps> = ({ data, campaignLive = false }) => {
   /* Storing the value in a useState to avoid hydration errors */
   const [theme, setTheme] = useState<string | null>(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const { headerTheme, setHeaderTheme } = useHeaderTheme()
   const pathname = usePathname()
+  const takeoverLive = useHomeTakeoverLive(campaignLive)
+  // The takeover is home page only; every other page keeps the standard header.
+  const showCampaignCta = takeoverLive && pathname === '/'
 
   useEffect(() => {
     setHeaderTheme(null)
@@ -79,13 +92,23 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
             >
               Login
             </a>
-            <a
-              href="https://app.cloudrent.me/register"
-              className="rounded-lg px-4 py-1.5 text-sm font-semibold text-white transition-all"
-              style={{ backgroundColor: '#881ba9' }}
-            >
-              Start $1 First Month
-            </a>
+            {showCampaignCta ? (
+              <a
+                href={CAMPAIGN_URL}
+                className="rounded-lg px-4 py-1.5 text-sm font-bold transition-all"
+                style={CAMPAIGN_CTA_STYLE}
+              >
+                {HEADER_CTA}
+              </a>
+            ) : (
+              <a
+                href="https://app.cloudrent.me/register"
+                className="rounded-lg px-4 py-1.5 text-sm font-semibold text-white transition-all"
+                style={{ backgroundColor: '#881ba9' }}
+              >
+                Start $1 First Month
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -138,14 +161,25 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
               )
             ))}
             <div className="mt-4 flex flex-col gap-3 px-4">
-              <a
-                href="https://app.cloudrent.me/register"
-                className="rounded-xl px-6 py-3 text-center font-semibold text-white"
-                style={{ backgroundColor: '#881ba9' }}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Start $1 First Month
-              </a>
+              {showCampaignCta ? (
+                <a
+                  href={CAMPAIGN_URL}
+                  className="rounded-xl px-6 py-3 text-center font-bold"
+                  style={CAMPAIGN_CTA_STYLE}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  {HEADER_CTA}
+                </a>
+              ) : (
+                <a
+                  href="https://app.cloudrent.me/register"
+                  className="rounded-xl px-6 py-3 text-center font-semibold text-white"
+                  style={{ backgroundColor: '#881ba9' }}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Start $1 First Month
+                </a>
+              )}
             </div>
           </nav>
         </div>

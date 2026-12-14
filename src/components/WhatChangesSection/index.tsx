@@ -55,11 +55,13 @@ export interface WhatChangesSectionProps {
    * 'trial' - Shows unquantified outcomes (checkmarks)
    */
   variant?: 'homepage' | 'trial'
+  /** Replaces the default signup CTA, used by temporary campaigns. */
+  cta?: { label: string; href: string }
 }
 
 // ─── COMPONENT ─────────────────────────────────────────────────────────────────
 
-export function WhatChangesSection({ variant = 'homepage' }: WhatChangesSectionProps) {
+export function WhatChangesSection({ variant = 'homepage', cta }: WhatChangesSectionProps) {
   const [signupUrl, setSignupUrl] = useState('https://app.cloudrent.me/register')
 
   useEffect(() => {
@@ -143,14 +145,14 @@ export function WhatChangesSection({ variant = 'homepage' }: WhatChangesSectionP
 
             {/* CTA Button */}
             <a
-              href={signupUrl}
+              href={cta ? cta.href : signupUrl}
               className={`mt-8 flex w-full items-center justify-center gap-2 rounded-xl px-6 py-4 font-semibold text-white transition-all ${
                 isTrialVariant
                   ? 'bg-brand-green hover:bg-brand-green/90 hover:shadow-[0_8px_32px_rgba(65,171,1,0.3)]'
                   : 'bg-purple-600 hover:bg-purple-500 hover:shadow-[0_8px_32px_rgba(136,27,169,0.4)]'
               }`}
             >
-              Start {isTrialVariant ? 'your' : 'Your'} $1 First Month
+              {cta ? cta.label : `Start ${isTrialVariant ? 'your' : 'Your'} $1 First Month`}
               <ChevronRight className="h-4 w-4" />
             </a>
           </div>
