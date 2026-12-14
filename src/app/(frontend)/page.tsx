@@ -5,6 +5,7 @@ import { RenderBuilderContent } from '@/components/builder/RenderBuilderContent'
 import { SoftwareSchema, HomepageFaqSchema } from '@/components/StructuredData'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import HomePageClient from './HomePageClient'
+import { isHomeTakeoverLive } from '@/campaigns/dec2026Switch'
 
 // Enable ISR - regenerate page every hour
 export const revalidate = 3600
@@ -59,7 +60,7 @@ export default async function HomePage() {
     <>
       <SoftwareSchema />
       <HomepageFaqSchema />
-      <HomePageClient />
+      <HomePageClient campaignLive={isHomeTakeoverLive()} />
     </>
   )
 }

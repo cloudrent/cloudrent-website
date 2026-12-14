@@ -46,6 +46,12 @@ import { HeroSection } from '@/components/HeroSection'
 import { ProblemCardsSection } from '@/components/ProblemCardsSection'
 import { WhatChangesSection } from '@/components/WhatChangesSection'
 import { TestimonialsSection } from '@/components/TestimonialsSection'
+import { LogoMarquee } from '@/components/LogoMarquee'
+import { IntegrationsRow } from '@/components/IntegrationsRow'
+import { SwitchHomeHero } from '@/components/campaigns/dec2026Switch/SwitchHomeHero'
+import { SwitchMigrationSection } from '@/components/campaigns/dec2026Switch/SwitchMigrationSection'
+import { CAMPAIGN_URL, HEADER_CTA } from '@/campaigns/dec2026Switch'
+import { useHomeTakeoverLive } from '@/hooks/useHomeTakeoverLive'
 
 // Dynamically import the carousel to reduce initial bundle size
 const FeatureCarousel = dynamic(() => import('@/components/FeatureCarousel'), {
@@ -252,16 +258,33 @@ const speedMetrics = [
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 
-export default function HomePageClient() {
+export default function HomePageClient({ campaignLive = false }: { campaignLive?: boolean }) {
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   const [showScorecard, setShowScorecard] = useState(false)
+  const takeoverLive = useHomeTakeoverLive(campaignLive)
 
   return (
     <div className="min-h-screen">
       {/* ═══════════════════════════════════════════════════════════════════════
           HERO SECTION (shared component)
       ═══════════════════════════════════════════════════════════════════════ */}
-      <HeroSection variant="homepage" onScorecardClick={() => setShowScorecard(true)} />
+      {takeoverLive ? (
+        <>
+          {/* December 2026 Switch campaign takeover (see src/campaigns/dec2026Switch.ts) */}
+          <SwitchHomeHero />
+          <SwitchMigrationSection />
+          <div className="relative z-10 border-t border-white/[0.05] bg-black/20 py-8">
+            <div className="mx-auto max-w-7xl">
+              <LogoMarquee />
+              <div className="mx-auto mt-8 max-w-7xl">
+                <IntegrationsRow />
+              </div>
+            </div>
+          </div>
+        </>
+      ) : (
+        <HeroSection variant="homepage" onScorecardClick={() => setShowScorecard(true)} />
+      )}
 
       {/* ═══════════════════════════════════════════════════════════════════════
           PROBLEM SECTION (shared component)
@@ -778,7 +801,10 @@ export default function HomePageClient() {
       {/* ═══════════════════════════════════════════════════════════════════════
           WHAT CHANGES SECTION (shared component)
       ═══════════════════════════════════════════════════════════════════════ */}
-      <WhatChangesSection variant="homepage" />
+      <WhatChangesSection
+        variant="homepage"
+        cta={takeoverLive ? { label: HEADER_CTA, href: CAMPAIGN_URL } : undefined}
+      />
 
       {/* ═══════════════════════════════════════════════════════════════════════
           WE SHIP FAST SECTION

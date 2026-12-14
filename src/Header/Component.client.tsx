@@ -3,15 +3,25 @@ import { useHeaderTheme } from '@/providers/HeaderTheme'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
-import { Menu, X, Search, Phone } from 'lucide-react'
+import { Menu, X, Search } from 'lucide-react'
 
 import type { Header } from '@/payload-types'
 
-import { Logo } from '@/components/Logo/Logo'
+import { LogoWordmark } from '@/components/Logo/LogoWordmark'
+import { CAMPAIGN_URL, HEADER_CTA } from '@/campaigns/dec2026Switch'
+import { useHomeTakeoverLive } from '@/hooks/useHomeTakeoverLive'
 import { HeaderNav } from './Nav'
 
 interface HeaderClientProps {
   data: Header
+  /** December 2026 Switch campaign: server-rendered live state. */
+  campaignLive?: boolean
+}
+
+/** Yellow campaign button, matching the /switch gold button. */
+const CAMPAIGN_CTA_STYLE: React.CSSProperties = {
+  background: 'linear-gradient(#ffe13d, #ffc51c)',
+  color: '#0a0b21',
 }
 
 // Mobile nav links
@@ -31,12 +41,15 @@ const mobileNavLinks: { label: string; href: string; external?: boolean }[] = [
   { label: 'Login', href: 'https://app.cloudrent.me', external: true },
 ]
 
-export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
+export const HeaderClient: React.FC<HeaderClientProps> = ({ data, campaignLive = false }) => {
   /* Storing the value in a useState to avoid hydration errors */
   const [theme, setTheme] = useState<string | null>(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const { headerTheme, setHeaderTheme } = useHeaderTheme()
   const pathname = usePathname()
+  const takeoverLive = useHomeTakeoverLive(campaignLive)
+  // The takeover is home page only; every other page keeps the standard header.
+  const showCampaignCta = takeoverLive && pathname === '/'
 
   useEffect(() => {
     setHeaderTheme(null)
@@ -54,13 +67,8 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
       {/* Top Utility Bar */}
       <div className="hidden lg:block border-b border-white/10 bg-black/20 relative z-[60]">
         <div className="container flex items-center justify-between py-2">
-          {/* Left - Phone & tagline */}
+          {/* Left - tagline (phone number removed; it stays on /contact and in structured data) */}
           <div className="flex items-center gap-6 text-sm">
-            <a href="tel:+61731712948" className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors">
-              <Phone className="h-3.5 w-3.5" />
-              <span>+61 7 3171 2948</span>
-            </a>
-            <span className="text-gray-500">|</span>
             <span className="text-gray-400"><span className="text-lg">🇦🇺</span> 100% Australian Built & Owned</span>
           </div>
 
@@ -79,13 +87,23 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
             >
               Login
             </a>
-            <a
-              href="https://app.cloudrent.me/register"
-              className="rounded-lg px-4 py-1.5 text-sm font-semibold text-white transition-all"
-              style={{ backgroundColor: '#881ba9' }}
-            >
-              Start $1 First Month
-            </a>
+            {showCampaignCta ? (
+              <a
+                href={CAMPAIGN_URL}
+                className="rounded-lg px-4 py-1.5 text-sm font-bold transition-all"
+                style={CAMPAIGN_CTA_STYLE}
+              >
+                {HEADER_CTA}
+              </a>
+            ) : (
+              <a
+                href="https://app.cloudrent.me/register"
+                className="rounded-lg px-4 py-1.5 text-sm font-semibold text-white transition-all"
+                style={{ backgroundColor: '#881ba9' }}
+              >
+                Start $1 First Month
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -93,8 +111,8 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
       {/* Main Header */}
       <header className="container relative z-[60]" {...(theme ? { 'data-theme': theme } : {})}>
         <div className="flex items-center justify-between py-4">
-          <Link href="/">
-            <Logo loading="eager" priority="high" className="invert dark:invert-0" />
+          <Link href="/" aria-label="CloudRent Pro home">
+            <LogoWordmark imageClassName="invert dark:invert-0" />
           </Link>
 
           {/* Desktop Navigation */}
@@ -138,14 +156,25 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
               )
             ))}
             <div className="mt-4 flex flex-col gap-3 px-4">
-              <a
-                href="https://app.cloudrent.me/register"
-                className="rounded-xl px-6 py-3 text-center font-semibold text-white"
-                style={{ backgroundColor: '#881ba9' }}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Start $1 First Month
-              </a>
+              {showCampaignCta ? (
+                <a
+                  href={CAMPAIGN_URL}
+                  className="rounded-xl px-6 py-3 text-center font-bold"
+                  style={CAMPAIGN_CTA_STYLE}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  {HEADER_CTA}
+                </a>
+              ) : (
+                <a
+                  href="https://app.cloudrent.me/register"
+                  className="rounded-xl px-6 py-3 text-center font-semibold text-white"
+                  style={{ backgroundColor: '#881ba9' }}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Start $1 First Month
+                </a>
+              )}
             </div>
           </nav>
         </div>

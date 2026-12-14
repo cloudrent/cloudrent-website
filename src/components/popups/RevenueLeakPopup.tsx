@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { X, AlertTriangle, DollarSign, Clock, ReceiptText } from 'lucide-react'
 import { usePopupSuppression } from '@/hooks/usePopupSuppression'
+import { useHomeTakeoverLive } from '@/hooks/useHomeTakeoverLive'
 import { usePageTimer } from '@/hooks/usePageTimer'
 
 const STORAGE_KEY = 'crp_revenue_popup_suppressed'
@@ -28,7 +29,10 @@ export function RevenueLeakPopup() {
     setAiPopupShownThisSession(sessionStorage.getItem(SESSION_KEY) === 'true')
   }, [])
 
-  const isExcluded = EXCLUDED_PATHS.some((path) => pathname.includes(path))
+  // December 2026 Switch campaign: no popups on the home page while the takeover runs.
+  const takeoverLive = useHomeTakeoverLive(false)
+  const isExcluded =
+    EXCLUDED_PATHS.some((path) => pathname.includes(path)) || (takeoverLive && pathname === '/')
   const shouldEnable = !isSuppressed && !isExcluded && !aiPopupShownThisSession
 
   // Timer trigger
