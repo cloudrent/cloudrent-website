@@ -6,67 +6,13 @@
  * Each page is a small harness that does what the GoogleAnalytics component does: startAnalytics,
  * then trackRoute on the first render and after each client-side navigation (pushState).
  */
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { expect, test } from '@playwright/test'
 
-import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import ts from 'typescript'
-
+import { OTHER, PREVIEW, WWW, open, serveSite } from './harness'
 import { PERSONAL, pageViews, quietPeriod, recordGoogle, unexpectedGoogle, waitForPageViews, type Recorder } from './network'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const WWW = 'https://www.cloudrent.me'
-const PREVIEW = 'https://cloudrent-website-ga4test-cloud-rent.vercel.app'
-const OTHER = 'https://marketing.cloudrent.test'
 const REFERRER = 'https://news.test/story?id=123&email=jane.smith%40mail.test#frag'
 const CAMPAIGN_URL = 'https://app.cloudrent.me/switch?utm_source=website&utm_medium=referral&utm_campaign=dec2026_switch'
-
-/** A module from src/analytics, transpiled to plain JavaScript with its imports pointed back here. */
-function moduleSource(name: string): string {
-  const file = path.join(ROOT, 'src/analytics', `${name}.ts`)
-  const out = ts.transpileModule(readFileSync(file, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
-  }).outputText
-  return out.replace(/from '\.\/([A-Za-z]+)'/g, "from '/__ga4/$1'")
-}
-
-function harness(pathname: string): string {
-  return `<!doctype html><html><head><title>Harness ${pathname}</title></head><body>
-<a id="switch">Switch</a>
-<script type="module">
-import * as ga from '/__ga4/googleAnalytics';
-window.__ga = ga;
-window.__nav = (url, title) => {
-  history.pushState(null, '', url);
-  document.title = title || ('Harness ' + url);
-  ga.trackRoute(new URL(url, location.href).pathname);
-};
-ga.startAnalytics();
-ga.trackRoute(location.pathname);
-ga.trackRoute(location.pathname); // React strict mode runs effects twice in development
-window.__ready = true;
-</script></body></html>`
-}
-
-async function serveSite(context: BrowserContext): Promise<void> {
-  for (const origin of [WWW, PREVIEW, OTHER]) {
-    await context.route(`${origin}/**`, async (route) => {
-      const url = new URL(route.request().url())
-      if (url.pathname.startsWith('/__ga4/')) {
-        const name = url.pathname.slice('/__ga4/'.length)
-        if (!['googleAnalytics', 'googleTagPolicy', 'wwwAnalyticsPolicy'].includes(name)) return route.fulfill({ status: 404 })
-        return route.fulfill({ contentType: 'text/javascript', body: moduleSource(name) })
-      }
-      return route.fulfill({ contentType: 'text/html', body: harness(url.pathname) })
-    })
-  }
-}
-
-async function open(page: Page, url: string, referer?: string): Promise<void> {
-  await page.goto(url, referer ? { referer } : undefined)
-  await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true)
-}
 
 let rec: Recorder
 

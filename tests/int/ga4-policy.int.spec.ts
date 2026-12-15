@@ -16,6 +16,7 @@ import {
 } from '@/analytics/googleTagPolicy'
 import {
   TRACKED_PATHS,
+  UNTRACKED_PUBLIC_PATHS,
   campaignUtms,
   canonicalPath,
   isTrackedPath,
@@ -144,6 +145,11 @@ describe('route allowlist', () => {
       expect(isTrackedPath(p.replace(/\/$/, '') || '/'), p).toBe(true)
     }
     expect(TRACKED_PATHS).toHaveLength(sitemapPaths.length)
+  })
+
+  it('the deliberately unmeasured public pages are never measured', () => {
+    expect(UNTRACKED_PUBLIC_PATHS).toEqual(['/search', '/links', '/dollar-offer'])
+    for (const p of UNTRACKED_PUBLIC_PATHS) expect(isTrackedPath(p), p).toBe(false)
   })
 
   it('measures blog posts and blog index pages', () => {

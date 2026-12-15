@@ -82,6 +82,16 @@ export const TRACKED_PATHS: readonly string[] = Object.freeze([
   '/web-portal',
 ])
 
+/**
+ * Public pages in the sitemap that are deliberately not measured. The sitemap check
+ * (tests/ga4/sitemap.ga4.spec.ts) fails for any sitemap page that is neither measured nor listed here.
+ */
+export const UNTRACKED_PUBLIC_PATHS: readonly string[] = Object.freeze([
+  '/search', // free text in the URL
+  '/links', // never measured before; link-in-bio page
+  '/dollar-offer', // never measured before; standalone layout
+])
+
 /** A blog post: lower case words joined by single hyphens, as the CMS writes post slugs. */
 const POST_PATH = /^\/posts\/[a-z0-9]+(?:-[a-z0-9]+)*$/
 const POST_PATH_MAX = 160

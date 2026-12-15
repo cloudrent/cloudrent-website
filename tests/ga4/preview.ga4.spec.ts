@@ -77,6 +77,18 @@ test('home page from a campaign: one page view, clean location, Switch links kee
   for (const href of switchLinks) expect(href).toBe(`https://app.cloudrent.me/switch${CAMPAIGN}`)
 })
 
+test('a visitor without a campaign gets the website referral Switch link', async ({ page }) => {
+  await open(page, '/', 'https://www.google.com/')
+  await page.locator('header a[href^="/pricing"]').first().click()
+  await page.waitForURL(/\/pricing\/?$/)
+  await page.goto(`${WWW}/`, { waitUntil: 'networkidle' })
+  const switchLinks = await page.locator('a[href^="https://app.cloudrent.me/switch"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
+  expect(switchLinks.length).toBeGreaterThan(0)
+  for (const href of switchLinks) {
+    expect(href).toBe('https://app.cloudrent.me/switch?utm_source=website&utm_medium=referral&utm_campaign=dec2026_switch')
+  }
+})
+
 test('client-side navigation through the real header: one page view per page', async ({ page }) => {
   await open(page, '/', REFERRER)
   await waitForPageViews(rec, 1)

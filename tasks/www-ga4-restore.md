@@ -29,8 +29,47 @@ Approved by Ron on 2026-12-15 (Option A, 12 requirements). Nothing goes to produ
 - Browser network test: `playwright test --config=playwright.ga4.config.ts`: 21 passed, 18 preview tests skipped (need PREVIEW_URL and the bypass secret). Output: tasks/www-ga4-restore/runtime-network-test.txt.
 
 ## Findings for Ron
-- gtag.js sends each GA4 hit to three endpoints: www.google-analytics.com/g/collect and region1 variants, and www.google.com/g/collect. The first test run blocked only google-analytics.com, so about 8 test page views (titles "Harness /", "Pricing | CloudRent Pro", "Features | CloudRent Pro", "CloudRent Pro", "Harness /pricing/", "Harness /privacy/", around 14:05-14:15 AEST) reached www.google.com/g/collect. No personal data (npa=1, gcs=G101). Every later run blocks all three.
-- Not verified: the app's /switch tag uses the same gtag config, so it probably sends the same www.google.com copy. Worth checking in the app's next network probe.
+- gtag.js sends each GA4 hit to www.google-analytics.com/g/collect (or region1 variants) and a copy to www.google.com/g/collect. One early test run blocked only google-analytics.com; see "Test page views to exclude" below. Every later run blocks all of them.
+- Verified in the network audit: the app's /switch tag also sends each hit to www.google.com/g/collect.
 - Legacy dataLayer pushes (contact submit, demo booking, popups, video, scorecard, AI check) are now inert: those GA4 events were GTM-only and are not recorded until approved again.
 - Vercel env var NEXT_PUBLIC_GTM_ID, if set, is now unused and can be removed.
 - The privacy policy text names Google Analytics in section 8 and adds the Analytics choices control; the wording needs Ron's legal check.
+
+## Test page views to exclude from campaign reporting (item 7)
+Property 524752666, stream G-YRDCN8VZB6. Window: 2026-12-15 14:06:51 to about 14:09:40 AEST (04:06:51 to 04:09:40 UTC).
+The first page load in the run was `_p=1797307611831` (14:06:51.831 AEST). The run took 2.6 minutes. The next run, at
+14:10:04 AEST (`_p=1797307804885`), already blocked www.google.com/g/collect.
+
+Sent to www.google.com/g/collect only (www.google-analytics.com was blocked). Each test used a fresh browser, so a new client id.
+
+| # | page_location (dl) | page_referrer (dr) | page_title (dt) |
+|---|---|---|---|
+| 1 | https://www.cloudrent.me/?utm_source=facebook&utm_medium=paid_social&utm_campaign=dec2026_switch | https://news.test/ | Harness / |
+| 2 | https://www.cloudrent.me/ | https://news.test/ | Harness / |
+| 3 | https://www.cloudrent.me/pricing/ | https://www.cloudrent.me/ | Pricing \| CloudRent Pro |
+| 4 | https://www.cloudrent.me/features/ | https://www.cloudrent.me/ | Features \| CloudRent Pro |
+| 5 | https://www.cloudrent.me/ | https://www.cloudrent.me/ | CloudRent Pro |
+| 6 | https://www.cloudrent.me/pricing/ | (none) | Harness /pricing/ |
+| 7 | https://www.cloudrent.me/pricing/ | https://www.cloudrent.me/ | Harness /pricing/ |
+| 8 | https://www.cloudrent.me/privacy/ | (none) | Harness /privacy/ |
+
+- Row 1 is the one that touches campaign reporting: a facebook / paid_social / dec2026_switch session (1 user, 1 session).
+- Rows 2 to 5 are one session referred by news.test. Rows 6 to 8 are direct sessions.
+- Possibly also user_engagement events for the same sessions.
+- Unknown whether www.google.com/g/collect feeds GA4 reports. If these appear: page title starts with "Harness", or referrer news.test, or the facebook / paid_social / dec2026_switch session in that window.
+- No personal data in any of them (npa=1, gcs=G101, no user id or user-provided data).
+
+## Network audit (item 3), 2026-12-15
+Output: tasks/www-ga4-restore/network-audit.txt (tests/ga4/audit.ga4.spec.ts). Read-only; every collection endpoint blocked.
+- Website runtime: page_view and user_engagement go to www.google-analytics.com/g/collect and www.google.com/g/collect. No cookies attached to either (a probe cookie on .google.com was not sent).
+- Automatic parameters: v, tid, gtm, _p, gcs=G101, gcd, npa=1, dma, dma_cps, _eu (feature bitmask, constant AAAAAAQ), _geo, _rdi, are, cid (random client id from the _ga cookie), frm, ngs=1 (no Google signals), pscdl=denied, rcb, ul (browser language), _s, tag_exp, dl, dr, dt, sid, sct, seg, _tu, en, _fv, _ss, _nsi, _ee, _et, tfd. None carries a name, email, phone, typed text or a user id. The browser also sends its normal user-agent headers and the visitor's IP address with every request.
+- App (production, unchanged): /switch reached from the website link reports dl=https://app.cloudrent.me/switch?utm_source=website&utm_medium=referral&utm_campaign=dec2026_switch and dr=https://www.cloudrent.me/. /switch/terms is measured. /, /login, /register and /try make no tag or collection requests. /switch with Global Privacy Control makes none.
+- App finding (not analytics, not changed): /switch and /register load Google reCAPTCHA from www.google.com, and those requests carry the visitor's google.com cookies.
+
+## UTM values (item 6)
+The shared rule (isSafeParamValue) blocks @, spaces, capitals, phone numbers and long or mixed tokens. It cannot block
+email-like text without @ (jane.smith.gmail.com), names (janesmith, jsmith1975), short tokens (a1b2c3d4e5f6g7h,
+cs_live_a1b2c3) or addresses (12-smith-st-brisbane). Only an exact list of approved values can. Decision for Ron.
+
+## Sitemap check (item 5)
+tests/ga4/sitemap.ga4.spec.ts: production sitemap 83 pages, 80 measured, 3 deliberately not (/search, /links, /dollar-offer), none missing.

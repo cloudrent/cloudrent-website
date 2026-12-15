@@ -1,0 +1,610 @@
+
+Running 2 tests using 1 worker
+
+==== www.cloudrent.me runtime: 7 Google requests
+-- LOAD www.googletagmanager.com/gtag/js
+   request headers: accept, accept-language, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   query: {"id":"G-YRDCN8VZB6","l":"crDataLayer"}
+-- COLLECTION (aborted) www.google-analytics.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event page_view:
+     _ee=1
+     _fv=1
+     _geo=1
+     _nsi=1
+     _p=1797311931383
+     _rdi=1
+     _s=1
+     _ss=1
+     _tu=CAg
+     are=1
+     cid=1212089614.1797311932
+     dl=https://www.cloudrent.me/?utm_source=facebook&utm_medium=paid_social&utm_campaign=dec2026_switch
+     dma=0
+     dma_cps=-
+     dr=https://news.test/
+     dt=Harness /
+     en=page_view
+     frm=0
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6cb1v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=14
+     sct=1
+     seg=0
+     sid=1797311932
+     tag_exp=115938465~115938468~120032691~120213116~120385422~121049589~124706729~124706737~124896445
+     tfd=851
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+-- COLLECTION (aborted) www.google.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event page_view:
+     _ee=1
+     _fv=1
+     _geo=1
+     _nsi=1
+     _p=1797311931383
+     _rdi=1
+     _s=1
+     _ss=1
+     _tu=CAg
+     are=1
+     cid=1212089614.1797311932
+     dl=https://www.cloudrent.me/?utm_source=facebook&utm_medium=paid_social&utm_campaign=dec2026_switch
+     dma=0
+     dma_cps=-
+     dr=https://news.test/
+     dt=Harness /
+     en=page_view
+     frm=0
+     gaf=1
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6cb1v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=14
+     sct=1
+     seg=0
+     sid=1797311932
+     tag_exp=115938465~115938468~120032691~120213116~120385422~121049589~124706729~124706737~124896445
+     tfd=851
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+-- COLLECTION (aborted) www.google-analytics.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event page_view:
+     _ee=1
+     _et=27
+     _eu=AAAAAAQ
+     _geo=1
+     _p=1797311931383
+     _rdi=1
+     _s=2
+     _tu=CAg
+     are=1
+     cid=1212089614.1797311932
+     dl=https://www.cloudrent.me/pricing/
+     dma=0
+     dma_cps=-
+     dr=https://www.cloudrent.me/
+     dt=Pricing | CloudRent Pro
+     en=page_view
+     frm=0
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6cb1v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=14
+     sct=1
+     seg=1
+     sid=1797311932
+     tag_exp=115938465~115938468~120032691~120213116~120385422~121049589~124706729~124706737~124896445
+     tfd=5881
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+-- COLLECTION (aborted) www.google.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event page_view:
+     _ee=1
+     _et=27
+     _eu=AAAAAAQ
+     _geo=1
+     _p=1797311931383
+     _rdi=1
+     _s=2
+     _tu=CAg
+     are=1
+     cid=1212089614.1797311932
+     dl=https://www.cloudrent.me/pricing/
+     dma=0
+     dma_cps=-
+     dr=https://www.cloudrent.me/
+     dt=Pricing | CloudRent Pro
+     en=page_view
+     frm=0
+     gaf=1
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6cb1v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=14
+     sct=1
+     seg=1
+     sid=1797311932
+     tag_exp=115938465~115938468~120032691~120213116~120385422~121049589~124706729~124706737~124896445
+     tfd=5881
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+-- COLLECTION (aborted) www.google-analytics.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event user_engagement:
+     _et=6009
+     _eu=AAAAAAQ
+     _geo=1
+     _p=1797311931383
+     _rdi=1
+     _s=3
+     _tu=CAg
+     are=1
+     cid=1212089614.1797311932
+     dl=https://www.cloudrent.me/?utm_source=facebook&utm_medium=paid_social&utm_campaign=dec2026_switch
+     dma=0
+     dma_cps=-
+     dr=https://news.test/
+     dt=Harness /
+     en=user_engagement
+     frm=0
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6cb1v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=14
+     sct=1
+     seg=1
+     sid=1797311932
+     tag_exp=115938465~115938468~120032691~120213116~120385422~121049589~124706729~124706737~124896445
+     tfd=6890
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+-- COLLECTION (aborted) www.google.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event user_engagement:
+     _et=6009
+     _eu=AAAAAAQ
+     _geo=1
+     _p=1797311931383
+     _rdi=1
+     _s=3
+     _tu=CAg
+     are=1
+     cid=1212089614.1797311932
+     dl=https://www.cloudrent.me/?utm_source=facebook&utm_medium=paid_social&utm_campaign=dec2026_switch
+     dma=0
+     dma_cps=-
+     dr=https://news.test/
+     dt=Harness /
+     en=user_engagement
+     frm=0
+     gaf=1
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6cb1v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=14
+     sct=1
+     seg=1
+     sid=1797311932
+     tag_exp=115938465~115938468~120032691~120213116~120385422~121049589~124706729~124706737~124896445
+     tfd=6890
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+  ✓  1 tests/ga4/audit.ga4.spec.ts:89:1 › website runtime: every automatic parameter, header and cookie the Google tag sends (13.2s)
+==== app.cloudrent.me /switch via the website Switch link: 10 Google requests
+-- LOAD fonts.googleapis.com/css2
+   request headers: accept, accept-language, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   query: {"family":"JetBrains Mono:wght@500;600;700","display":"swap"}
+-- LOAD www.googletagmanager.com/gtag/js
+   request headers: accept, accept-language, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   query: {"id":"G-YRDCN8VZB6"}
+-- LOAD fonts.googleapis.com/css2
+   request headers: accept, accept-language, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   query: {"family":"Inter:wght@400;500;600;700;800;900","display":"swap"}
+-- COLLECTION (aborted) www.google-analytics.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event page_view:
+     _ee=1
+     _fv=1
+     _geo=1
+     _nsi=1
+     _p=1797311947754
+     _rdi=1
+     _s=1
+     _ss=1
+     _tu=CAg
+     are=1
+     cid=303672796.1797311948
+     dl=https://app.cloudrent.me/switch?utm_source=website&utm_medium=referral&utm_campaign=dec2026_switch
+     dma=0
+     dma_cps=-
+     dr=https://www.cloudrent.me/
+     dt=Switch campaign
+     en=page_view
+     frm=0
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6ce0h2v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=4
+     sct=1
+     seg=0
+     sid=1797311948
+     tag_exp=115938466~115938468~120213116~120385423~121049589~124706729~124706737~124843772~124896444
+     tfd=3894
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+-- COLLECTION (aborted) www.google.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event page_view:
+     _ee=1
+     _fv=1
+     _geo=1
+     _nsi=1
+     _p=1797311947754
+     _rdi=1
+     _s=1
+     _ss=1
+     _tu=CAg
+     are=1
+     cid=303672796.1797311948
+     dl=https://app.cloudrent.me/switch?utm_source=website&utm_medium=referral&utm_campaign=dec2026_switch
+     dma=0
+     dma_cps=-
+     dr=https://www.cloudrent.me/
+     dt=Switch campaign
+     en=page_view
+     frm=0
+     gaf=1
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6ce0h2v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=4
+     sct=1
+     seg=0
+     sid=1797311948
+     tag_exp=115938466~115938468~120213116~120385423~121049589~124706729~124706737~124843772~124896444
+     tfd=3894
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+-- LOAD www.google.com/recaptcha/api.js
+   request headers: accept, accept-language, cookie, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: CR_AUDIT_PROBE
+   query: {"render":"6LdpeuYpAAAAAPLoWzl_MHLHbhpdS-5SPTPMY7Ss"}
+-- LOAD www.google.com/recaptcha/api2/anchor
+   request headers: accept, accept-language, cookie, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, upgrade-insecure-requests, user-agent
+   cookies attached: CR_AUDIT_PROBE
+   query: {"ar":"1","k":"6LdpeuYpAAAAAPLoWzl_MHLHbhpdS-5SPTPMY7Ss","co":"aHR0cHM6Ly9hcHAuY2xvdWRyZW50Lm1lOjQ0Mw..","hl":"en","v":"iIMlVqyIGPIhVKfa-y7tyNNN","size":"invisible","anchor-ms":"20000","execute-ms":"30000","ovv":"CADq00gF","cb":"j22oe4h25wdp"}
+-- LOAD www.google.com/recaptcha/api2/webworker.js
+   request headers: accept, accept-language, cookie, referer, user-agent
+   cookies attached: CR_AUDIT_PROBE, _GRECAPTCHA
+   query: {"hl":"en","v":"iIMlVqyIGPIhVKfa-y7tyNNN"}
+-- COLLECTION (aborted) www.google-analytics.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event user_engagement:
+     _et=9265
+     _eu=AAAAAAQ
+     _geo=1
+     _p=1797311947754
+     _rdi=1
+     _s=2
+     _tu=CAg
+     are=1
+     cid=303672796.1797311948
+     dl=https://app.cloudrent.me/switch?utm_source=website&utm_medium=referral&utm_campaign=dec2026_switch
+     dma=0
+     dma_cps=-
+     dr=https://www.cloudrent.me/
+     dt=Switch campaign
+     en=user_engagement
+     frm=0
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6ce0h2v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=4
+     sct=1
+     seg=0
+     sid=1797311948
+     tag_exp=115938466~115938468~120213116~120385423~121049589~124706729~124706737~124843772~124896444
+     tfd=13160
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+-- COLLECTION (aborted) www.google.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event user_engagement:
+     _et=9265
+     _eu=AAAAAAQ
+     _geo=1
+     _p=1797311947754
+     _rdi=1
+     _s=2
+     _tu=CAg
+     are=1
+     cid=303672796.1797311948
+     dl=https://app.cloudrent.me/switch?utm_source=website&utm_medium=referral&utm_campaign=dec2026_switch
+     dma=0
+     dma_cps=-
+     dr=https://www.cloudrent.me/
+     dt=Switch campaign
+     en=user_engagement
+     frm=0
+     gaf=1
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6ce0h2v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=4
+     sct=1
+     seg=0
+     sid=1797311948
+     tag_exp=115938466~115938468~120213116~120385423~121049589~124706729~124706737~124843772~124896444
+     tfd=13160
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+==== app.cloudrent.me /switch/terms: 6 Google requests
+-- LOAD fonts.googleapis.com/css2
+   request headers: accept, accept-language, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   query: {"family":"JetBrains Mono:wght@500;600;700","display":"swap"}
+-- LOAD www.googletagmanager.com/gtag/js
+   request headers: accept, accept-language, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   query: {"id":"G-YRDCN8VZB6"}
+-- COLLECTION (aborted) www.google-analytics.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event page_view:
+     _ee=1
+     _fv=1
+     _geo=1
+     _nsi=1
+     _p=1797311967070
+     _rdi=1
+     _s=1
+     _ss=1
+     _tu=CAg
+     are=1
+     cid=1647138025.1797311968
+     dl=https://app.cloudrent.me/switch/terms
+     dma=0
+     dma_cps=-
+     dr=
+     dt=Switch promotional terms
+     en=page_view
+     frm=0
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6cb1h1v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=11
+     sct=1
+     seg=0
+     sid=1797311967
+     tag_exp=115938465~115938468~120213116~120385422~121049589~124706729~124706737
+     tfd=3801
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+-- COLLECTION (aborted) www.google.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event page_view:
+     _ee=1
+     _fv=1
+     _geo=1
+     _nsi=1
+     _p=1797311967070
+     _rdi=1
+     _s=1
+     _ss=1
+     _tu=CAg
+     are=1
+     cid=1647138025.1797311968
+     dl=https://app.cloudrent.me/switch/terms
+     dma=0
+     dma_cps=-
+     dr=
+     dt=Switch promotional terms
+     en=page_view
+     frm=0
+     gaf=1
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6cb1h1v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=11
+     sct=1
+     seg=0
+     sid=1797311967
+     tag_exp=115938465~115938468~120213116~120385422~121049589~124706729~124706737
+     tfd=3801
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+-- COLLECTION (aborted) www.google-analytics.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event user_engagement:
+     _et=6524
+     _eu=AAAAAAQ
+     _geo=1
+     _p=1797311967070
+     _rdi=1
+     _s=2
+     _tu=CAg
+     are=1
+     cid=1647138025.1797311968
+     dl=https://app.cloudrent.me/switch/terms
+     dma=0
+     dma_cps=-
+     dr=
+     dt=Switch promotional terms
+     en=user_engagement
+     frm=0
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6cb1h1v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=11
+     sct=1
+     seg=0
+     sid=1797311967
+     tag_exp=115938465~115938468~120213116~120385422~121049589~124706729~124706737
+     tfd=10328
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+-- COLLECTION (aborted) www.google.com/g/collect
+   request headers: accept, accept-language, origin, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   event user_engagement:
+     _et=6524
+     _eu=AAAAAAQ
+     _geo=1
+     _p=1797311967070
+     _rdi=1
+     _s=2
+     _tu=CAg
+     are=1
+     cid=1647138025.1797311968
+     dl=https://app.cloudrent.me/switch/terms
+     dma=0
+     dma_cps=-
+     dr=
+     dt=Switch promotional terms
+     en=user_engagement
+     frm=0
+     gaf=1
+     gcd=13p3t3p3p7l1
+     gcs=G101
+     gtm=45je6cb1h1v9243681222za200zd9243681222xf1
+     ngs=1
+     npa=1
+     pscdl=denied
+     rcb=11
+     sct=1
+     seg=0
+     sid=1797311967
+     tag_exp=115938465~115938468~120213116~120385422~121049589~124706729~124706737
+     tfd=10328
+     tid=G-YRDCN8VZB6
+     ul=en-us
+     v=2
+==== app.cloudrent.me / (untagged): 1 Google requests
+-- LOAD fonts.googleapis.com/css2
+   request headers: accept, accept-language, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   query: {"family":"JetBrains Mono:wght@500;600;700","display":"swap"}
+==== app.cloudrent.me /login (untagged): 1 Google requests
+-- LOAD fonts.googleapis.com/css2
+   request headers: accept, accept-language, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   query: {"family":"JetBrains Mono:wght@500;600;700","display":"swap"}
+==== app.cloudrent.me /register (untagged): 4 Google requests
+-- LOAD fonts.googleapis.com/css2
+   request headers: accept, accept-language, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   query: {"family":"JetBrains Mono:wght@500;600;700","display":"swap"}
+-- LOAD www.google.com/recaptcha/api.js
+   request headers: accept, accept-language, cookie, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: CR_AUDIT_PROBE
+   query: {"render":"6LdpeuYpAAAAAPLoWzl_MHLHbhpdS-5SPTPMY7Ss"}
+-- LOAD www.google.com/recaptcha/api2/anchor
+   request headers: accept, accept-language, cookie, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, upgrade-insecure-requests, user-agent
+   cookies attached: CR_AUDIT_PROBE
+   query: {"ar":"1","k":"6LdpeuYpAAAAAPLoWzl_MHLHbhpdS-5SPTPMY7Ss","co":"aHR0cHM6Ly9hcHAuY2xvdWRyZW50Lm1lOjQ0Mw..","hl":"en","v":"iIMlVqyIGPIhVKfa-y7tyNNN","size":"invisible","anchor-ms":"20000","execute-ms":"30000","ovv":"CADq00gF","cb":"8adh4w34fhe5"}
+-- LOAD www.google.com/recaptcha/api2/webworker.js
+   request headers: accept, accept-language, cookie, referer, user-agent
+   cookies attached: CR_AUDIT_PROBE, _GRECAPTCHA
+   query: {"hl":"en","v":"iIMlVqyIGPIhVKfa-y7tyNNN"}
+==== app.cloudrent.me /try (untagged): 1 Google requests
+-- LOAD fonts.googleapis.com/css2
+   request headers: accept, accept-language, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   query: {"family":"Roboto:wght@400;700","display":"swap"}
+==== app.cloudrent.me /switch with Global Privacy Control: 5 Google requests
+-- LOAD fonts.googleapis.com/css2
+   request headers: accept, accept-language, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   query: {"family":"JetBrains Mono:wght@500;600;700","display":"swap"}
+-- LOAD fonts.googleapis.com/css2
+   request headers: accept, accept-language, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: (none)
+   query: {"family":"Inter:wght@400;500;600;700;800;900","display":"swap"}
+-- LOAD www.google.com/recaptcha/api.js
+   request headers: accept, accept-language, cookie, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, user-agent
+   cookies attached: CR_AUDIT_PROBE
+   query: {"render":"6LdpeuYpAAAAAPLoWzl_MHLHbhpdS-5SPTPMY7Ss"}
+-- LOAD www.google.com/recaptcha/api2/anchor
+   request headers: accept, accept-language, cookie, referer, sec-ch-ua, sec-ch-ua-mobile, sec-ch-ua-platform, upgrade-insecure-requests, user-agent
+   cookies attached: CR_AUDIT_PROBE
+   query: {"ar":"1","k":"6LdpeuYpAAAAAPLoWzl_MHLHbhpdS-5SPTPMY7Ss","co":"aHR0cHM6Ly9hcHAuY2xvdWRyZW50Lm1lOjQ0Mw..","hl":"en","v":"iIMlVqyIGPIhVKfa-y7tyNNN","size":"invisible","anchor-ms":"20000","execute-ms":"30000","ovv":"CADq00gF","cb":"g292mca7ii61"}
+-- LOAD www.google.com/recaptcha/api2/webworker.js
+   request headers: accept, accept-language, cookie, referer, user-agent
+   cookies attached: CR_AUDIT_PROBE, _GRECAPTCHA
+   query: {"hl":"en","v":"iIMlVqyIGPIhVKfa-y7tyNNN"}
+  ✓  2 tests/ga4/audit.ga4.spec.ts:114:1 › production app: /switch from the website link, /switch/terms, untagged pages and opt-out (2.0m)
+
+  2 passed (2.3m)

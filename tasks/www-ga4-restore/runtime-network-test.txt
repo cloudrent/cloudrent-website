@@ -1,46 +1,49 @@
 
-Running 39 tests using 1 worker
+Running 41 tests using 1 worker
 
   -   1 tests/ga4/preview.ga4.spec.ts:66:1 › home page from a campaign: one page view, clean location, Switch links keep the campaign
-  -   2 tests/ga4/preview.ga4.spec.ts:80:1 › client-side navigation through the real header: one page view per page
-  -   3 tests/ga4/preview.ga4.spec.ts:100:1 › search from the header: the page reloads without the tag and sends nothing
-  -   4 tests/ga4/preview.ga4.spec.ts:129:3 › no analytics request from /admin/
-  -   5 tests/ga4/preview.ga4.spec.ts:129:3 › no analytics request from /next/preview/?path=/pricing/&previewSecret=not-the-secret
-  -   6 tests/ga4/preview.ga4.spec.ts:129:3 › no analytics request from /api/booking/settings/?type=demo
-  -   7 tests/ga4/preview.ga4.spec.ts:129:3 › no analytics request from /search/?q=jane.smith%40mail.test
-  -   8 tests/ga4/preview.ga4.spec.ts:129:3 › no analytics request from /embed/demo/
-  -   9 tests/ga4/preview.ga4.spec.ts:129:3 › no analytics request from /embed/training/
-  -  10 tests/ga4/preview.ga4.spec.ts:129:3 › no analytics request from /links/
-  -  11 tests/ga4/preview.ga4.spec.ts:129:3 › no analytics request from /help/
-  -  12 tests/ga4/preview.ga4.spec.ts:129:3 › no analytics request from /dollar-offer/
-  -  13 tests/ga4/preview.ga4.spec.ts:137:1 › Global Privacy Control: nothing loads and nothing is sent
-  -  14 tests/ga4/preview.ga4.spec.ts:144:1 › the privacy page shows the analytics choice
-  -  15 tests/ga4/preview.ga4.spec.ts:150:1 › forms still render (not submitted)
-  -  16 tests/ga4/preview.ga4.spec.ts:160:1 › a preview host itself is a dry run: nothing loads or sends
-  -  17 tests/ga4/preview.ga4.spec.ts:184:1 › SEO metadata is unchanged from production
-  -  18 tests/ga4/preview.ga4.spec.ts:199:1 › third-party script weight: production (GTM) against the preview (gtag.js)
+  -   2 tests/ga4/preview.ga4.spec.ts:80:1 › a visitor without a campaign gets the website referral Switch link
+  -   3 tests/ga4/preview.ga4.spec.ts:92:1 › client-side navigation through the real header: one page view per page
+  -   4 tests/ga4/preview.ga4.spec.ts:112:1 › search from the header: the page reloads without the tag and sends nothing
+  -   5 tests/ga4/preview.ga4.spec.ts:141:3 › no analytics request from /admin/
+  -   6 tests/ga4/preview.ga4.spec.ts:141:3 › no analytics request from /next/preview/?path=/pricing/&previewSecret=not-the-secret
+  -   7 tests/ga4/preview.ga4.spec.ts:141:3 › no analytics request from /api/booking/settings/?type=demo
+  -   8 tests/ga4/preview.ga4.spec.ts:141:3 › no analytics request from /search/?q=jane.smith%40mail.test
+  -   9 tests/ga4/preview.ga4.spec.ts:141:3 › no analytics request from /embed/demo/
+  -  10 tests/ga4/preview.ga4.spec.ts:141:3 › no analytics request from /embed/training/
+  -  11 tests/ga4/preview.ga4.spec.ts:141:3 › no analytics request from /links/
+  -  12 tests/ga4/preview.ga4.spec.ts:141:3 › no analytics request from /help/
+  -  13 tests/ga4/preview.ga4.spec.ts:141:3 › no analytics request from /dollar-offer/
+  -  14 tests/ga4/preview.ga4.spec.ts:149:1 › Global Privacy Control: nothing loads and nothing is sent
+  -  15 tests/ga4/preview.ga4.spec.ts:156:1 › the privacy page shows the analytics choice
+  -  16 tests/ga4/preview.ga4.spec.ts:162:1 › forms still render (not submitted)
+  -  17 tests/ga4/preview.ga4.spec.ts:172:1 › a preview host itself is a dry run: nothing loads or sends
+  -  18 tests/ga4/preview.ga4.spec.ts:196:1 › SEO metadata is unchanged from production
+  -  19 tests/ga4/preview.ga4.spec.ts:211:1 › third-party script weight: production (GTM) against the preview (gtag.js)
 collection endpoints used: www.google-analytics.com page_view, www.google.com page_view
-  ✓  19 tests/ga4/runtime.ga4.spec.ts:85:1 › campaign landing: one page view with a clean location, origin-only referrer and no advertising (7.3s)
-  ✓  20 tests/ga4/runtime.ga4.spec.ts:113:1 › client-side navigation: exactly one page view per page visit (11.8s)
-  ✓  21 tests/ga4/runtime.ga4.spec.ts:137:1 › navigating to search from a measured page reloads without the tag and sends nothing (12.9s)
-  ✓  22 tests/ga4/runtime.ga4.spec.ts:167:3 › no analytics request from /admin/ (6.2s)
-  ✓  23 tests/ga4/runtime.ga4.spec.ts:167:3 › no analytics request from /admin/collections/users/1/ (6.2s)
-  ✓  24 tests/ga4/runtime.ga4.spec.ts:167:3 › no analytics request from /next/preview/?path=/pricing/&previewSecret=secret123 (6.2s)
-  ✓  25 tests/ga4/runtime.ga4.spec.ts:167:3 › no analytics request from /next/exit-preview/ (6.2s)
-  ✓  26 tests/ga4/runtime.ga4.spec.ts:167:3 › no analytics request from /api/booking/slots/?type=demo (6.2s)
-  ✓  27 tests/ga4/runtime.ga4.spec.ts:167:3 › no analytics request from /search/?q=jane.smith%40mail.test (6.2s)
-  ✓  28 tests/ga4/runtime.ga4.spec.ts:167:3 › no analytics request from /embed/demo/ (6.2s)
-  ✓  29 tests/ga4/runtime.ga4.spec.ts:167:3 › no analytics request from /embed/training/ (6.2s)
-  ✓  30 tests/ga4/runtime.ga4.spec.ts:167:3 › no analytics request from /links/ (6.2s)
-  ✓  31 tests/ga4/runtime.ga4.spec.ts:167:3 › no analytics request from /some-new-cms-page/ (6.2s)
-  ✓  32 tests/ga4/runtime.ga4.spec.ts:175:1 › an unlisted page reached first, then a measured page: the tag starts there with this site as referrer (6.8s)
-  ✓  33 tests/ga4/runtime.ga4.spec.ts:190:3 › Global Privacy Control: nothing loads and nothing is sent (6.2s)
-  ✓  34 tests/ga4/runtime.ga4.spec.ts:190:3 › Do Not Track: nothing loads and nothing is sent (6.2s)
-  ✓  35 tests/ga4/runtime.ga4.spec.ts:190:3 › a stored opt-out: nothing loads and nothing is sent (6.2s)
-  ✓  36 tests/ga4/runtime.ga4.spec.ts:201:1 › the opt-out control: turning analytics off stops the tag, clears its cookies and survives a reload (12.9s)
-  ✓  37 tests/ga4/runtime.ga4.spec.ts:222:1 › a Vercel preview runs a dry run: page views are recorded in the page, nothing loads or sends (6.3s)
-  ✓  38 tests/ga4/runtime.ga4.spec.ts:236:1 › any other host: off, no diagnostics, nothing sent (6.2s)
-  ✓  39 tests/ga4/runtime.ga4.spec.ts:243:1 › Switch link: keeps the approved campaign UTMs across pages, and is the fixed link without a campaign (1.3s)
+  ✓  20 tests/ga4/runtime.ga4.spec.ts:31:1 › campaign landing: one page view with a clean location, origin-only referrer and no advertising (7.3s)
+  ✓  21 tests/ga4/runtime.ga4.spec.ts:59:1 › client-side navigation: exactly one page view per page visit (11.9s)
+  ✓  22 tests/ga4/runtime.ga4.spec.ts:83:1 › navigating to search from a measured page reloads without the tag and sends nothing (12.9s)
+  ✓  23 tests/ga4/runtime.ga4.spec.ts:113:3 › no analytics request from /admin/ (6.3s)
+  ✓  24 tests/ga4/runtime.ga4.spec.ts:113:3 › no analytics request from /admin/collections/users/1/ (6.5s)
+  ✓  25 tests/ga4/runtime.ga4.spec.ts:113:3 › no analytics request from /next/preview/?path=/pricing/&previewSecret=secret123 (6.3s)
+  ✓  26 tests/ga4/runtime.ga4.spec.ts:113:3 › no analytics request from /next/exit-preview/ (6.2s)
+  ✓  27 tests/ga4/runtime.ga4.spec.ts:113:3 › no analytics request from /api/booking/slots/?type=demo (6.3s)
+  ✓  28 tests/ga4/runtime.ga4.spec.ts:113:3 › no analytics request from /search/?q=jane.smith%40mail.test (6.3s)
+  ✓  29 tests/ga4/runtime.ga4.spec.ts:113:3 › no analytics request from /embed/demo/ (6.3s)
+  ✓  30 tests/ga4/runtime.ga4.spec.ts:113:3 › no analytics request from /embed/training/ (6.2s)
+  ✓  31 tests/ga4/runtime.ga4.spec.ts:113:3 › no analytics request from /links/ (6.3s)
+  ✓  32 tests/ga4/runtime.ga4.spec.ts:113:3 › no analytics request from /some-new-cms-page/ (6.2s)
+  ✓  33 tests/ga4/runtime.ga4.spec.ts:121:1 › an unlisted page reached first, then a measured page: the tag starts there with this site as referrer (7.0s)
+  ✓  34 tests/ga4/runtime.ga4.spec.ts:136:3 › Global Privacy Control: nothing loads and nothing is sent (6.3s)
+  ✓  35 tests/ga4/runtime.ga4.spec.ts:136:3 › Do Not Track: nothing loads and nothing is sent (6.2s)
+  ✓  36 tests/ga4/runtime.ga4.spec.ts:136:3 › a stored opt-out: nothing loads and nothing is sent (6.2s)
+  ✓  37 tests/ga4/runtime.ga4.spec.ts:147:1 › the opt-out control: turning analytics off stops the tag, clears its cookies and survives a reload (12.9s)
+  ✓  38 tests/ga4/runtime.ga4.spec.ts:168:1 › a Vercel preview runs a dry run: page views are recorded in the page, nothing loads or sends (6.2s)
+  ✓  39 tests/ga4/runtime.ga4.spec.ts:182:1 › any other host: off, no diagnostics, nothing sent (6.2s)
+  ✓  40 tests/ga4/runtime.ga4.spec.ts:189:1 › Switch link: keeps the approved campaign UTMs across pages, and is the fixed link without a campaign (1.5s)
+sitemap https://www.cloudrent.me/sitemap.xml: 83 pages; measured 80; deliberately unmeasured 3; allowlisted but not in the sitemap: none
+  ✓  41 tests/ga4/sitemap.ga4.spec.ts:18:1 › every public sitemap page is measured or deliberately left out (1.0s)
 
-  18 skipped
-  21 passed (2.5m)
+  19 skipped
+  22 passed (2.5m)
