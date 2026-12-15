@@ -12,7 +12,7 @@
 import { expect, test, type BrowserContext, type Request } from '@playwright/test'
 
 import { WWW, open, serveSite } from './harness'
-import { PERSONAL, isCollection, quietPeriod, recordGoogle } from './network'
+import { PERSONAL, isCollection, isTagDiagnostics, quietPeriod, recordGoogle } from './network'
 
 const APP = 'https://app.cloudrent.me'
 /** Tag loads and collection: Google tag, GTM, GA4, Ads, Clarity. */
@@ -60,7 +60,7 @@ async function probeGoogleCookie(context: BrowserContext): Promise<void> {
 function report(label: string, captured: Captured[]): void {
   const lines = [`==== ${label}: ${captured.length} Google requests`]
   for (const c of captured) {
-    const kind = isCollection(new URL(`https://${c.host}${c.path}`)) ? 'COLLECTION (aborted)' : 'LOAD'
+    const kind = isCollection(new URL(`https://${c.host}${c.path}`)) || isTagDiagnostics(new URL(`https://${c.host}${c.path}`)) ? 'COLLECTION (aborted)' : 'LOAD'
     lines.push(`-- ${kind} ${c.host}${c.path}`)
     lines.push(`   request headers: ${c.headerNames.join(', ')}`)
     lines.push(`   cookies attached: ${c.cookieNames.length ? c.cookieNames.join(', ') : '(none)'}`)

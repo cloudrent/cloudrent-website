@@ -21,9 +21,13 @@ Approved by Ron on 2026-12-15 (Option A, 12 requirements). Nothing goes to produ
 - [x] tsc against main (0 before, 0 after), push.
 - [x] Exact UTM value allowlist (Ron, 15 Dec 2026): `src/analytics/approvedCampaignValues.ts`, used for page_location, the address bar and the Switch link. utm_id omitted.
 - [x] Privacy policy: browser and device information, IP address, the two analytics cookies, removal on opt-out; 2.2 cookies line points to Analytics choices; Last updated December 2026.
-- [x] App recommendation (separate, app unchanged): tasks/www-ga4-restore/app-utm-allowlist-recommendation.md.
+- [x] App recommendation (separate, app unchanged): tasks/www-ga4-restore/app-analytics-hotfix.md.
 - [ ] Vercel preview built and reviewed (Ron).
+- [x] Shared opt-out cookie `cr_analytics_optout` on .cloudrent.me (website side); shared cookie disclosure for www and the app's Switch pages.
+- [x] App hotfix brief (UTM allowlist, shared opt-out, app notice): tasks/www-ga4-restore/app-analytics-hotfix.md.
+- [x] Post-deploy check: tests/ga4/production.ga4.spec.ts (19 tests, all collection blocked).
 - [ ] Preview integration test run with the bypass secret (Ron): 20 tests.
+- [ ] App hotfix deployed before or with the website (Ron).
 - [ ] Production deploy (Ron's approval).
 
 ## Results (2026-12-15)
@@ -106,8 +110,7 @@ Checks: tsc 0 errors (main 0). Vitest 33 passed. Playwright runtime 21 passed, s
 
 Decisions for Ron: approve the privacy wording; choose an exact UTM allowlist (with values) or keep the shared format rule; run the preview tests.
 
-<!-- REPORT START -->
-## Report: final changes before production (2026-12-15)
+## Report: final changes before production (2026-12-15, earlier)
 Branch `feat/www-ga4-restore` at `134a9bd`, pushed; Vercel preview built: https://cloudrent-website-jv64i3l9c-cloud-rent.vercel.app. Worktree `~/worktrees-website/www-ga4-restore`. Production still on 916b26c. The CloudRent app is unchanged. No legacy GTM events restored. reCAPTCHA unchanged.
 
 ### 1. Exact UTM value allowlist
@@ -160,7 +163,7 @@ Recorded in "Test page views to exclude from campaign reporting (item 7)" above.
 This is recorded as a separate open privacy review item ("Separate privacy review item: reCAPTCHA", above). It is unchanged.
 
 ### 6. App recommendation (separate, app unchanged)
-`tasks/www-ga4-restore/app-utm-allowlist-recommendation.md`:
+`tasks/www-ga4-restore/app-analytics-hotfix.md`:
 - Use the same exact list in the app's `shared/analytics/googleTagPolicy.ts` `cleanSearch`, which feeds page_location and the address bar. Keep the format rule as a second check and drop utm_id.
 - Leave the CRM first-party attribution (`getFirstPartySearch`) alone.
 - Add the same regression cases.
@@ -184,4 +187,91 @@ This is recorded as a separate open privacy review item ("Separate privacy revie
 2. Ron approves the final privacy wording.
 3. I prepare the branch for merge.
 4. Ron approves production and deploys.
+
+<!-- REPORT START -->
+## Report: shared cookies, cross-site opt-out, merge preparation (2026-12-15)
+Branch `feat/www-ga4-restore`, worktree `~/worktrees-website/www-ga4-restore`. origin/main has not moved (916b26c), so the branch merges cleanly. Production unchanged. App, reCAPTCHA and legacy conversion events unchanged.
+
+### 1. Does the opt-out apply across both subdomains? It did not; the website side is now fixed
+- Before this change, the opt-out did not carry across:
+  - Both sites stored it in localStorage under `cr-analytics-consent`, and localStorage is per host.
+  - Read-only review of the app at f471e5a8: `client/src/lib/googleTag.ts:105` (consent) and `:279` (`getAnalyticsChoice`) read localStorage only, and `:301` `setAnalyticsOptOut` writes it only.
+  - So an opt-out on www was not seen on app.cloudrent.me/switch, and analytics would run there.
+  - Global Privacy Control and Do Not Track already applied on both, because they are browser signals.
+- Website change, in `src/analytics/wwwAnalyticsPolicy.ts` and `src/analytics/googleAnalytics.ts`:
+  - The opt-out now also writes `cr_analytics_optout=1; Path=/; Domain=cloudrent.me; Max-Age=34560000; SameSite=Lax; Secure`. It holds no identifier.
+  - The website treats the cookie as an opt-out, whichever site set it.
+  - Opting back in removes the cookie.
+  - A standing opt-out is rewritten on each visit, so it does not lapse after 400 days.
+- **Remaining gap:** the app must read and write the same cookie. That is in the app hotfix brief.
+  - Until the hotfix is live, an opt-out on www is still not honoured on /switch.
+  - Deploy the app hotfix before, or together with, the website.
+- Tests:
+  - Unit tests check the domain, the cookie string, and that only the exact value counts.
+  - A browser test shows that opting out on www sets the cookie on .cloudrent.me and that the cookie is sent to app.cloudrent.me/switch.
+  - The same test shows a visitor carrying only the cookie, as if opted out on the app, gets nothing on www, and that opting back in removes the cookie.
+  - The preview and production checks cover the cookie too.
+
+### 2. Shared analytics cookie disclosure (src/components/AnalyticsChoice/index.tsx)
+The second and third paragraphs of Analytics choices now read:
+> Google Analytics sets two cookies on cloudrent.me, _ga and _ga_YRDCN8VZB6. They are shared by this website (www.cloudrent.me) and selected public marketing pages on app.cloudrent.me, such as our Switch offer page, so we can see when a visitor to this website goes on to one of those pages. On those app pages it also counts when an enquiry is sent, with the campaign and the number of users you selected, but not what you wrote. The cookies hold a random identifier that tells repeat visits apart and last up to two years. Analytics does not collect names, email addresses or anything you type, and Google advertising features are off.
+>
+> Analytics is off when your browser sends a Global Privacy Control or Do Not Track signal. If you turn analytics off below, it stops in this browser on this website and on those app pages, and its cookies are removed. We remember your choice with a cookie named cr_analytics_optout, which holds no identifier.
+
+The first paragraph (browser and device information, IP address, outside Australia) is unchanged, as you approved it.
+
+- The enquiry sentence describes the app's `lead_submit` event (`cr_campaign_id`, `user_count_band`, `shared/analytics/googleTagPolicy.ts:309`).
+- Both app Switch pages link to this policy.
+- "On those app pages" becomes true only once the app hotfix is live.
+
+### 3. App privacy notice: recorded for the separate hotfix
+The brief is `tasks/www-ga4-restore/app-analytics-hotfix.md`. It was renamed from app-utm-allowlist-recommendation.md and now covers:
+1. **Shared opt-out:** read and write `cr_analytics_optout`, with tests.
+2. **Exact UTM allowlist:** the same list, plus the problem-value tests.
+3. **App notice wording in `client/src/components/campaigns/AnalyticsChoice.tsx`:**
+   - On: "This page uses Google Analytics to count visits and enquiries, with cookies shared with www.cloudrent.me. No advertising cookies, and nothing you type is sent." plus a Privacy Policy link to /privacy/#analytics.
+   - Off: add "This choice also applies on www.cloudrent.me."
+
+The brief also proposes `hotfix/analytics-allowlist` (`wt new hotfix-analytics-allowlist`) and the deploy order. reCAPTCHA stays a separate item.
+
+### 4. New finding: gtag.js tag diagnostics beacon
+- **What happened:** one browser test run failed because gtag.js sent `https://www.googletagmanager.com/td?id=G-YRDCN8VZB6&...&dl=www.cloudrent.me%2F...`. That is Google's sampled tag diagnostics beacon.
+- **What it carries:** the tag version, experiment ids, and the page host and path. No client id, no event and no query.
+- **Effect on reports:** it is not a GA4 hit and does not appear in reports. The test caught it because only the gtag.js load and collection requests are allowed.
+- **Does it reach Google:** it did on that run, about 17:30 to 17:36 AEST on 15 Dec, one beacon for www.cloudrent.me/. It creates no GA4 event, so there is nothing to exclude from campaign reporting.
+- **In production:** real visitors' browsers will send it occasionally. It cannot be configured off from gtag, and it carries no personal data.
+- **Tests now:** every suite (`tests/ga4/network.ts`) records and aborts `/td`, and fails if a beacon carries a query, a fragment, a client id or anything personal.
+
+### 5. Post-deployment verification (prepared; run after your deploy)
+`tests/ga4/production.ga4.spec.ts`, 19 tests against live www.cloudrent.me. Every GA4 collection request and diagnostics beacon is recorded and aborted, and Ads, GTM containers and Clarity are blocked. It is expected to create no GA4 events. It covers:
+- Clean page views: location, origin-only referrer, consent state, and one view per page through the header.
+- Campaign attribution: campaign landing, Switch links keep the campaign, unknown values dropped, untagged visitors get the website/referral link.
+- Sensitive and unlisted routes send nothing: admin, preview, API, search, embed, links, help, dollar-offer.
+- No GTM, Ads or Clarity, in the requests or in the served HTML.
+- Privacy preferences: Global Privacy Control, Do Not Track, the shared opt-out cookie, and the opt-out button.
+- Forms: contact, demo and trial render, and the booking settings API returns 200. Nothing is submitted.
+
+Run:
+```
+cd ~/worktrees-website/www-ga4-restore
+PRODUCTION_CHECK=1 npx playwright test --config=playwright.ga4.config.ts tests/ga4/production.ga4.spec.ts
+```
+I will record the run window here. If any GA4 event ever reaches Google (none should), it goes in "Test page views to exclude".
+
+### Checks (raw)
+- `npx tsc --noEmit 2>&1 | grep -c "error TS"`: 0 (main 0).
+- `npx vitest run tests/int/ga4-policy.int.spec.ts tests/int/dec2026-switch.int.spec.ts`: "Tests  44 passed (44)".
+- `npx playwright test --config=playwright.ga4.config.ts`: "39 skipped, 27 passed (5.3m)".
+  - The 27 are runtime 24, sitemap 1 and audit 2.
+  - The 39 skipped are the 20 preview tests (need the bypass secret) and the 19 production tests (run after deploy).
+  - Output is in tasks/www-ga4-restore/runtime-network-test.txt.
+- eslint on the changed files: no errors. Two warnings in tests/e2e/frontend.e2e.spec.ts, which this branch does not touch.
+- `git merge-tree HEAD origin/main`: clean, and origin/main has no new commits.
+
+### Merge and deployment (Ron)
+1. Run the 20 preview tests on the new preview with the bypass secret.
+2. Deploy the app hotfix (`tasks/www-ga4-restore/app-analytics-hotfix.md`) first, or decide to accept the opt-out gap on /switch until it ships.
+3. Merge `feat/www-ga4-restore` into main with `--no-ff`. Vercel deploys production from main.
+4. Run the production check above and send me the output. I record the window and any events.
+5. Optional: remove the unused NEXT_PUBLIC_GTM_ID Vercel env var.
 <!-- REPORT END -->

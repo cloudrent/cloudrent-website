@@ -9,7 +9,7 @@
 import { expect, test } from '@playwright/test'
 
 import { OTHER, PREVIEW, WWW, open, serveSite } from './harness'
-import { PERSONAL, pageViews, quietPeriod, recordGoogle, unexpectedGoogle, waitForPageViews, type Recorder } from './network'
+import { PERSONAL, diagnosticsProblems, pageViews, quietPeriod, recordGoogle, unexpectedGoogle, waitForPageViews, type Recorder } from './network'
 
 const REFERRER = 'https://news.test/story?id=123&email=jane.smith%40mail.test#frag'
 const CAMPAIGN_URL = 'https://app.cloudrent.me/switch?utm_source=website&utm_medium=referral&utm_campaign=dec2026_switch'
@@ -24,6 +24,7 @@ test.beforeEach(async ({ context }) => {
 test.afterEach(() => {
   // Never, in any test: Google Ads, a GTM container or Clarity; and nothing personal sent to Google.
   expect(rec.forbidden).toEqual([])
+  expect(diagnosticsProblems(rec)).toEqual([])
   expect(unexpectedGoogle(rec)).toEqual([])
   for (const hit of rec.hits) expect(hit.raw, hit.raw).not.toMatch(PERSONAL)
 })
@@ -163,6 +164,46 @@ test('the opt-out control: turning analytics off stops the tag, clears its cooki
   expect(rec.thirdParty).toEqual([])
   expect((await context.cookies(WWW)).filter((c) => c.name === '_ga' || c.name.startsWith('_ga_'))).toEqual([])
   expect(await page.evaluate(() => (window as unknown as { __ga: { getAnalyticsChoice: () => string } }).__ga.getAnalyticsChoice())).toBe('off')
+})
+
+const optOutCookie = async (context: import('@playwright/test').BrowserContext) =>
+  (await context.cookies(WWW)).filter((c) => c.name === 'cr_analytics_optout')
+
+test('the opt-out is shared with app.cloudrent.me: set on .cloudrent.me, honoured from either site, removed on opt-in', async ({ page, context }) => {
+  await open(page, `${WWW}/privacy/`)
+  await waitForPageViews(rec, 1)
+  await quietPeriod()
+  rec.clear()
+
+  // Opting out on www writes the shared cookie for the whole cloudrent.me domain.
+  const off = page.waitForEvent('load')
+  await page.evaluate(() => (window as unknown as { __ga: { setAnalyticsOptOut: (off: boolean) => void } }).__ga.setAnalyticsOptOut(true))
+  await off
+  const [cookie] = await optOutCookie(context)
+  expect(cookie).toMatchObject({ value: '1', domain: '.cloudrent.me', path: '/', secure: true, sameSite: 'Lax' })
+  expect(cookie.expires - Date.now() / 1000).toBeGreaterThan(399 * 86400)
+  expect((await context.cookies('https://app.cloudrent.me/switch')).map((c) => c.name)).toContain('cr_analytics_optout')
+
+  // A visitor who opted out on the app (shared cookie only, no www localStorage) gets nothing on www.
+  const fresh = await context.browser()!.newContext()
+  const freshRec = await recordGoogle(fresh)
+  await serveSite(fresh)
+  await fresh.addCookies([{ name: 'cr_analytics_optout', value: '1', domain: '.cloudrent.me', path: '/', secure: true, sameSite: 'Lax' }])
+  const appOptedOut = await fresh.newPage()
+  await open(appOptedOut, `${WWW}/?utm_source=facebook&utm_medium=paid_social&utm_campaign=dec2026_switch`)
+  await quietPeriod()
+  expect(freshRec.hits).toEqual([])
+  expect(freshRec.thirdParty).toEqual([])
+  expect(await appOptedOut.evaluate(() => (window as unknown as { __ga: { getAnalyticsChoice: () => string } }).__ga.getAnalyticsChoice())).toBe('off')
+  await fresh.close()
+
+  // Turning analytics back on removes the shared cookie.
+  const on = page.waitForEvent('load')
+  await page.evaluate(() => (window as unknown as { __ga: { setAnalyticsOptOut: (off: boolean) => void } }).__ga.setAnalyticsOptOut(false))
+  await on
+  await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true)
+  expect(await optOutCookie(context)).toEqual([])
+  await waitForPageViews(rec, 1)
 })
 
 test('a Vercel preview runs a dry run: page views are recorded in the page, nothing loads or sends', async ({ page }) => {

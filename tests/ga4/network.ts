@@ -10,6 +10,15 @@ export function isCollection(url: URL): boolean {
   return /(^|\.)google\.[a-z.]+$/.test(url.hostname) && url.pathname.startsWith('/g/collect')
 }
 
+/**
+ * gtag.js tag diagnostics (googletagmanager.com/td): a sampled beacon with the tag version and the
+ * page host and path, no client id and no event. Not GA4 data, but it goes to Google, so tests record
+ * and abort it like collection.
+ */
+export function isTagDiagnostics(url: URL): boolean {
+  return url.hostname === 'www.googletagmanager.com' && url.pathname === '/td'
+}
+
 /** Hosts that must never be contacted: Google Ads, GTM containers and Clarity. */
 const FORBIDDEN = [
   /googleadservices\.com/,
@@ -34,6 +43,8 @@ export interface Recorder {
   /** Every request to a Google, Ads or Clarity host, collection endpoints included. */
   thirdParty: string[]
   forbidden: string[]
+  /** Tag diagnostics beacons, recorded and aborted. */
+  diagnostics: string[]
   gtagLoads: string[]
   clear(): void
 }
@@ -55,11 +66,13 @@ export async function recordGoogle(context: BrowserContext): Promise<Recorder> {
     hits: [],
     thirdParty: [],
     forbidden: [],
+    diagnostics: [],
     gtagLoads: [],
     clear() {
       this.hits.length = 0
       this.thirdParty.length = 0
       this.forbidden.length = 0
+      this.diagnostics.length = 0
       this.gtagLoads.length = 0
     },
   }
@@ -67,6 +80,13 @@ export async function recordGoogle(context: BrowserContext): Promise<Recorder> {
     (url) => isCollection(url),
     async (route) => {
       rec.hits.push(...parseHits(route.request()))
+      await route.abort('blockedbyclient')
+    },
+  )
+  await context.route(
+    (url) => isTagDiagnostics(url),
+    async (route) => {
+      rec.diagnostics.push(route.request().url())
       await route.abort('blockedbyclient')
     },
   )
@@ -107,5 +127,15 @@ export const PERSONAL = /jane|smith|probe|example\.com|%40|@|token|secret|access
 
 /** Every Google request must be the gtag.js load or a recorded and aborted collection request. */
 export function unexpectedGoogle(rec: Recorder): string[] {
-  return rec.thirdParty.filter((u) => !/^https:\/\/www\.googletagmanager\.com\/gtag\/js\?/.test(u) && !isCollection(new URL(u)))
+  return rec.thirdParty.filter(
+    (u) => !/^https:\/\/www\.googletagmanager\.com\/gtag\/js\?/.test(u) && !isCollection(new URL(u)) && !isTagDiagnostics(new URL(u)),
+  )
+}
+
+/** A tag diagnostics beacon may carry the page host and path, never a query, fragment or anything personal. */
+export function diagnosticsProblems(rec: Recorder): string[] {
+  return rec.diagnostics.filter((u) => {
+    const dl = new URL(u).searchParams.get('dl') ?? ''
+    return PERSONAL.test(u) || /[?#]/.test(dl) || new URL(u).searchParams.has('cid')
+  })
 }

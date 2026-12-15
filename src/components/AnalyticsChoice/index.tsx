@@ -32,13 +32,20 @@ export function AnalyticsChoice() {
         addresses. Google may process this information outside Australia.
       </p>
       <p>
-        Google Analytics sets two cookies on cloudrent.me, _ga and _ga_YRDCN8VZB6. They hold a random
-        identifier that tells repeat visits apart and last up to two years. Analytics does not collect
-        names, email addresses or anything you type, and Google advertising features are off.
+        Google Analytics sets two cookies on cloudrent.me, _ga and _ga_YRDCN8VZB6. They are shared by
+        this website (www.cloudrent.me) and selected public marketing pages on app.cloudrent.me, such
+        as our Switch offer page, so we can see when a visitor to this website goes on to one of those
+        pages. On those app pages it also counts when an enquiry is sent, with the campaign and the
+        number of users you selected, but not what you wrote. The cookies hold a random identifier that tells
+        repeat visits apart and last up to two years.
+        Analytics does not collect names, email addresses or anything you type, and Google advertising
+        features are off.
       </p>
       <p>
         Analytics is off when your browser sends a Global Privacy Control or Do Not Track signal. If
-        you turn analytics off below, it stops in this browser and its cookies are removed.
+        you turn analytics off below, it stops in this browser on this website and on those app pages,
+        and its cookies are removed. We remember your choice with a cookie named cr_analytics_optout,
+        which holds no identifier.
       </p>
       {choice && <p aria-live="polite">{STATUS[choice]}</p>}
       {(choice === 'on' || choice === 'off') && (

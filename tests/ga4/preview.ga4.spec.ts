@@ -12,7 +12,7 @@
  */
 import { expect, request as playwrightRequest, test, type BrowserContext, type Page } from '@playwright/test'
 
-import { PERSONAL, pageViews, quietPeriod, recordGoogle, waitForPageViews, type Recorder } from './network'
+import { PERSONAL, diagnosticsProblems, pageViews, quietPeriod, recordGoogle, waitForPageViews, type Recorder } from './network'
 
 const PREVIEW_URL = process.env.PREVIEW_URL?.replace(/\/$/, '')
 const BYPASS = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
@@ -55,8 +55,9 @@ test.beforeEach(async ({ context }) => {
 
 test.afterEach(() => {
   expect(rec.forbidden).toEqual([])
+  expect(diagnosticsProblems(rec)).toEqual([])
   for (const hit of rec.hits) expect(hit.raw, hit.raw).not.toMatch(PERSONAL)
-  for (const u of tracking) expect(u).toMatch(/^https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-YRDCN8VZB6&l=crDataLayer$|\/g\/collect/)
+  for (const u of tracking) expect(u).toMatch(/^https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-YRDCN8VZB6&l=crDataLayer$|\/g\/collect|^https:\/\/www\.googletagmanager\.com\/td\?/)
 })
 
 async function open(page: Page, path: string, referer?: string): Promise<void> {
@@ -170,7 +171,7 @@ test('Global Privacy Control: nothing loads and nothing is sent', async ({ page 
 test('the privacy page shows the analytics choice', async ({ page }) => {
   await open(page, '/privacy/')
   await expect(page.getByTestId('analytics-choice')).toContainText('Analytics is on in this browser.')
-  for (const text of ['standard browser and device information', 'IP address', '_ga and _ga_YRDCN8VZB6', 'up to two years']) {
+  for (const text of ['standard browser and device information', 'IP address', '_ga and _ga_YRDCN8VZB6', 'up to two years', 'selected public marketing pages on app.cloudrent.me', 'cr_analytics_optout', 'not what you wrote']) {
     await expect(page.getByTestId('analytics-choice')).toContainText(text)
   }
   await expect(page.getByRole('button', { name: 'Turn off analytics' })).toBeVisible()

@@ -179,3 +179,39 @@ export function switchCampaignUrl(defaultUrl: string, stored: string | null): st
   const url = new URL(defaultUrl)
   return `${url.origin}${url.pathname}${stored}`
 }
+
+/**
+ * The analytics opt-out shared by www.cloudrent.me and the app's public pages on app.cloudrent.me.
+ * Each site also keeps its own localStorage choice, but localStorage is per host, so only a cookie on
+ * the parent domain carries the choice across. It holds no identifier, only "1". The app reads the
+ * same cookie (tasks/www-ga4-restore/app-analytics-hotfix.md, app hotfix).
+ */
+export const SHARED_OPT_OUT_COOKIE = 'cr_analytics_optout'
+/** 400 days, the longest a browser keeps a cookie. Renewed on every visit while the choice stands. */
+export const SHARED_OPT_OUT_MAX_AGE = 400 * 24 * 60 * 60
+
+/** cloudrent.me on any cloudrent.me host, so the choice reaches every subdomain; null elsewhere (host-only cookie). */
+export function sharedOptOutDomain(hostname: string): string | null {
+  const host = hostname.toLowerCase()
+  return host === 'cloudrent.me' || host.endsWith('.cloudrent.me') ? 'cloudrent.me' : null
+}
+
+/** The document.cookie string that sets (off = true) or removes the shared opt-out. */
+export function sharedOptOutCookie(location: { hostname: string; protocol: string }, off: boolean): string {
+  const domain = sharedOptOutDomain(location.hostname)
+  return [
+    `${SHARED_OPT_OUT_COOKIE}=${off ? '1' : ''}`,
+    'Path=/',
+    domain ? `Domain=${domain}` : '',
+    off ? `Max-Age=${SHARED_OPT_OUT_MAX_AGE}` : 'Max-Age=0',
+    'SameSite=Lax',
+    location.protocol === 'https:' ? 'Secure' : '',
+  ]
+    .filter(Boolean)
+    .join('; ')
+}
+
+/** True when document.cookie carries the shared opt-out. */
+export function hasSharedOptOut(cookieHeader: string): boolean {
+  return cookieHeader.split(';').some((part) => part.trim() === `${SHARED_OPT_OUT_COOKIE}=1`)
+}

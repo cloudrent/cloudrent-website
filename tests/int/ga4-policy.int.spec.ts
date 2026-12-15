@@ -23,6 +23,10 @@ import {
   originOnlyReferrer,
   pageViewDecision,
   switchCampaignUrl,
+  SHARED_OPT_OUT_COOKIE,
+  hasSharedOptOut,
+  sharedOptOutCookie,
+  sharedOptOutDomain,
   wwwAnalyticsMode,
   wwwCleanRelativeUrl,
   wwwPageLocation,
@@ -355,5 +359,35 @@ describe('exact campaign value allowlist (approved 15 Dec 2026)', () => {
 
   it('keeps the first approved value of a repeated parameter', () => {
     expect(approvedCampaignSearch('?utm_source=janesmith&utm_source=google&utm_source=facebook')).toBe('?utm_source=google')
+  })
+})
+
+describe('opt-out shared with app.cloudrent.me', () => {
+  it('is a cookie on cloudrent.me for every cloudrent.me host, host-only elsewhere', () => {
+    expect(sharedOptOutDomain('www.cloudrent.me')).toBe('cloudrent.me')
+    expect(sharedOptOutDomain('app.cloudrent.me')).toBe('cloudrent.me')
+    expect(sharedOptOutDomain('WWW.CloudRent.me')).toBe('cloudrent.me')
+    expect(sharedOptOutDomain('cloudrent-website-abc-cloud-rent.vercel.app')).toBeNull()
+    expect(sharedOptOutDomain('notcloudrent.me')).toBeNull()
+    expect(sharedOptOutDomain('cloudrent.me.evil.example')).toBeNull()
+  })
+  it('sets "1" for 400 days and removes with Max-Age=0; carries no identifier', () => {
+    expect(SHARED_OPT_OUT_COOKIE).toBe('cr_analytics_optout')
+    expect(sharedOptOutCookie({ hostname: 'www.cloudrent.me', protocol: 'https:' }, true)).toBe(
+      'cr_analytics_optout=1; Path=/; Domain=cloudrent.me; Max-Age=34560000; SameSite=Lax; Secure',
+    )
+    expect(sharedOptOutCookie({ hostname: 'www.cloudrent.me', protocol: 'https:' }, false)).toBe(
+      'cr_analytics_optout=; Path=/; Domain=cloudrent.me; Max-Age=0; SameSite=Lax; Secure',
+    )
+    expect(sharedOptOutCookie({ hostname: 'localhost', protocol: 'http:' }, true)).toBe(
+      'cr_analytics_optout=1; Path=/; Max-Age=34560000; SameSite=Lax',
+    )
+  })
+  it('reads only the exact opt-out value', () => {
+    expect(hasSharedOptOut('_ga=GA1.2.1.2; cr_analytics_optout=1')).toBe(true)
+    expect(hasSharedOptOut('cr_analytics_optout=1')).toBe(true)
+    expect(hasSharedOptOut('cr_analytics_optout=')).toBe(false)
+    expect(hasSharedOptOut('cr_analytics_optout=0; x=cr_analytics_optout=1x')).toBe(false)
+    expect(hasSharedOptOut('')).toBe(false)
   })
 })
