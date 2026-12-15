@@ -322,3 +322,195 @@ for (const [name, setup] of [
     expect(await shared()).toEqual(['0 .cloudrent.me'])
   })
 }
+
+/*
+ * lead_submit after a cross-tab opt-out. The enquiry endpoints are answered here: the campaign is
+ * open (GET) and the enquiry is accepted (POST, 202 { ok: true }), so no enquiry reaches the API or
+ * the CRM. The values are the PERSONAL probe values, so any leak into a hit fails afterEach.
+ */
+const CAMPAIGN_API = 'https://api.cloudrent.me/api/public/campaigns/dec2026-switch'
+
+async function mockEnquiry(onEnquiry: () => Promise<void> = async () => {}): Promise<string[]> {
+  const posted: string[] = []
+  await context.route(`${CAMPAIGN_API}/enquiry`, async (route) => {
+    posted.push(route.request().postData() ?? '')
+    await onEnquiry()
+    await route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify({ ok: true }) })
+  })
+  await context.route(CAMPAIGN_API, (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ id: 'dec2026-switch', name: 'Switch Smarter', endsAt: '2027-01-31T13:00:00.000Z', open: true }),
+    }),
+  )
+  return posted
+}
+
+async function fillEnquiry(page: Page): Promise<void> {
+  await page.getByPlaceholder('Your name *').fill('Jane Smith')
+  await page.getByPlaceholder('Company name *').fill('Probe Hire')
+  await page.getByPlaceholder('Email address *').fill('jane.smith@example.com')
+  await page.getByPlaceholder('Phone number *').fill('0412345678')
+  await page.getByPlaceholder('Number of users *').fill('3')
+  await page.locator('.cp-form select').first().selectOption({ index: 1 })
+}
+
+async function submitEnquiry(page: Page): Promise<void> {
+  await page.locator('.cp-form-submit').click()
+  await page.locator('.cp-form-done').waitFor({ timeout: 15_000 })
+}
+
+const leadDecisions = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __crGoogleTag?: { leadSubmit: string[] } }).__crGoogleTag?.leadSubmit ?? [])
+const leadHits = () => rec.hits.filter((h) => h.en === 'lead_submit')
+
+test('lead_submit: sent once for an accepted enquiry when analytics is on (control)', async () => {
+  const posted = await mockEnquiry()
+  const app = await context.newPage()
+  await openApp(app)
+  await waitFor(() => views(APP).length >= 1)
+  await fillEnquiry(app)
+  await submitEnquiry(app)
+  await waitFor(() => leadHits().length >= 1)
+  await quietPeriod()
+  expect(posted).toHaveLength(1)
+  expect(await leadDecisions(app)).toEqual(['send'])
+  expect(leadHits().filter((h) => !/(^|\.)google\.[a-z.]+$/.test(h.host))).toHaveLength(1)
+  for (const h of leadHits()) {
+    expect(Object.keys(h.params).filter((k) => k.startsWith('ep.') || k.startsWith('epn.')).sort()).toEqual(['ep.cr_campaign_id', 'ep.user_count_band'])
+  }
+})
+
+test('lead_submit: suppressed after an opt-out on www in another tab', async () => {
+  const posted = await mockEnquiry()
+  const app = await context.newPage()
+  await openApp(app)
+  await waitFor(() => views(APP).length >= 1)
+  await fillEnquiry(app)
+
+  const www = await context.newPage()
+  await openWww(www, `${WWW}/privacy/`)
+  await wwwCall(www, 'setAnalyticsOptOut', true)
+  await quietPeriod()
+  rec.clear()
+
+  await app.bringToFront()
+  await submitEnquiry(app)
+  await quietPeriod()
+  expect(posted).toHaveLength(1)
+  expect(await leadDecisions(app)).toEqual(['not_tagged'])
+  expect(rec.hits).toEqual([])
+  expect(await app.evaluate(() => localStorage.getItem('cr-ga-lead-submit:dec2026-switch'))).toBeNull()
+})
+
+test('lead_submit: suppressed after an opt-out in another app tab', async () => {
+  const posted = await mockEnquiry()
+  const app = await context.newPage()
+  await openApp(app)
+  await waitFor(() => views(APP).length >= 1)
+  await fillEnquiry(app)
+
+  const other = await context.newPage()
+  await openApp(other, '/switch/terms')
+  const reload = other.waitForEvent('load')
+  await other.getByRole('button', { name: 'Turn off analytics' }).click()
+  await reload
+  await quietPeriod()
+  rec.clear()
+
+  await app.bringToFront()
+  await submitEnquiry(app)
+  await quietPeriod()
+  expect(posted).toHaveLength(1)
+  expect(await leadDecisions(app)).toEqual(['not_tagged'])
+  expect(rec.hits).toEqual([])
+})
+
+test('lead_submit: suppressed when the opt-out lands while the enquiry is being sent', async () => {
+  // The cookie is written by "another tab" between the click and the accepted response, so the
+  // decision rests on the fresh check inside trackLeadSubmit (or the watcher, whichever runs first).
+  const posted = await mockEnquiry(async () => {
+    await context.addCookies([{ name: COOKIE, value: '1', domain: '.cloudrent.me', path: '/', secure: true, sameSite: 'Lax' }])
+  })
+  const app = await context.newPage()
+  await openApp(app)
+  await waitFor(() => views(APP).length >= 1)
+  await fillEnquiry(app)
+  await quietPeriod()
+  rec.clear()
+
+  await submitEnquiry(app)
+  await quietPeriod()
+  expect(posted).toHaveLength(1)
+  expect(await leadDecisions(app)).toEqual(['not_tagged'])
+  expect(rec.hits).toEqual([])
+  expect(await app.evaluate(() => (window as unknown as Record<string, unknown>)['ga-disable-G-YRDCN8VZB6'])).toBe(true)
+})
+
+test('the shared cookie is Secure, SameSite=Lax, Path=/, on .cloudrent.me, for 400 days, from both sites', async () => {
+  const check = async (value: string) => {
+    const [c] = (await context.cookies(APP)).filter((x) => x.name === COOKIE)
+    expect(c).toMatchObject({ value, domain: '.cloudrent.me', path: '/', secure: true, sameSite: 'Lax', httpOnly: false })
+    const days = (c.expires - Date.now() / 1000) / 86400
+    expect(days).toBeGreaterThan(399)
+    expect(days).toBeLessThanOrEqual(400)
+  }
+  const app = await context.newPage()
+  await openApp(app)
+  let reload = app.waitForEvent('load')
+  await app.getByRole('button', { name: 'Turn off analytics' }).click()
+  await reload
+  await check('1')
+  reload = app.waitForEvent('load')
+  await app.getByRole('button', { name: 'Turn analytics back on' }).click()
+  await reload
+  await check('0')
+  await context.clearCookies({ name: COOKIE })
+  await app.evaluate(() => localStorage.clear())
+
+  const www = await context.newPage()
+  await openWww(www, `${WWW}/privacy/`)
+  await wwwCall(www, 'setAnalyticsOptOut', true)
+  await check('1')
+  await wwwCall(www, 'setAnalyticsOptOut', false)
+  await check('0')
+})
+
+/** Pages that must never load the tag or send anything, whatever the shared choice says. */
+const APP_UNTAGGED = ['/', '/login', '/register', '/try', '/dashboard', '/rentals/1', '/customers', '/settings', '/switch-test', '/switchx']
+const WWW_SENSITIVE = [
+  '/admin/',
+  '/admin/collections/users/1/',
+  '/next/preview/?path=/pricing/&previewSecret=secret123',
+  '/next/exit-preview/',
+  '/api/booking/slots/?type=demo',
+  '/search/?q=jane.smith%40mail.test',
+  '/embed/demo/',
+  '/embed/training/',
+  '/links/',
+  '/some-new-cms-page/',
+]
+
+for (const state of ['no cookie', '0', '1'] as const) {
+  test(`sensitive and untagged routes send nothing with the shared cookie at ${state}`, async () => {
+    if (state !== 'no cookie') {
+      await context.addCookies([{ name: COOKIE, value: state, domain: '.cloudrent.me', path: '/', secure: true, sameSite: 'Lax' }])
+    }
+    // Pages stay open, so anything they send late is still recorded.
+    for (const p of APP_UNTAGGED) {
+      const page = await context.newPage()
+      await page.goto(`${APP}${p}?utm_source=google&utm_medium=cpc&utm_campaign=dec2026_switch`, { waitUntil: 'load' })
+    }
+    for (const p of WWW_SENSITIVE) {
+      const page = await context.newPage()
+      await openWww(page, `${WWW}${p}`)
+    }
+    await quietPeriod()
+    expect(rec.hits).toEqual([])
+    expect(rec.gtagLoads).toEqual([])
+    expect(rec.diagnostics).toEqual([])
+    expect((await context.cookies([APP, WWW])).filter((c) => c.name.startsWith('_ga'))).toEqual([])
+    // The cookie is never changed by an unmeasured page.
+    expect(await shared()).toEqual(state === 'no cookie' ? [] : [`${state} .cloudrent.me`])
+  })
+}

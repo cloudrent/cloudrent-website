@@ -337,6 +337,13 @@ App hotfix: cloudrent-pro `hotfix/analytics-allowlist` at `8b9fd9df`, pushed, no
   - Output is in tasks/www-ga4-restore/runtime-network-test.txt.
 - `npx tsc --noEmit`: 0 errors. eslint on the changed files: no errors.
 
+### Pre-merge checks for the app hotfix (16 Dec 2026)
+New tests in `tests/ga4/crosssite.ga4.spec.ts` (now 18), run twice against a fresh build of the hotfix: "36 passed (7.9m)".
+- lead_submit after a cross-tab opt-out: a control that sees the event, then suppression after an opt-out on www, in another app tab, and while the enquiry is in flight. The enquiry endpoints are answered by the test; no enquiry reaches the API or the CRM.
+- The shared cookie is Secure, SameSite=Lax, Path=/, Domain=.cloudrent.me, 400 days, from both sites.
+- Sensitive and untagged routes on both sites send nothing with no cookie, "0" or "1".
+Details in cloudrent-pro tasks/hotfix-analytics-allowlist.md.
+
 ### Production verification activity
 Logged in "Production verification activity log" above, including the two diagnostics-beacon runs. Each post-deploy check is added there with its window when it runs.
 
