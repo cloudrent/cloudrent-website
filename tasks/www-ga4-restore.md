@@ -108,7 +108,7 @@ Decisions for Ron: approve the privacy wording; choose an exact UTM allowlist (w
 
 <!-- REPORT START -->
 ## Report: final changes before production (2026-12-15)
-Branch `feat/www-ga4-restore`, worktree `~/worktrees-website/www-ga4-restore`. Production still on 916b26c. The CloudRent app is unchanged. No legacy GTM events restored. reCAPTCHA unchanged.
+Branch `feat/www-ga4-restore` at `134a9bd`, pushed; Vercel preview built: https://cloudrent-website-jv64i3l9c-cloud-rent.vercel.app. Worktree `~/worktrees-website/www-ga4-restore`. Production still on 916b26c. The CloudRent app is unchanged. No legacy GTM events restored. reCAPTCHA unchanged.
 
 ### 1. Exact UTM value allowlist
 - Central file `src/analytics/approvedCampaignValues.ts`: `APPROVED_CAMPAIGN_VALUES` (frozen), `isApprovedCampaignValue`, `approvedCampaignSearch`.
@@ -174,7 +174,13 @@ This is recorded as a separate open privacy review item ("Separate privacy revie
 - eslint on the changed files: clean.
 
 ### Next
-1. Ron runs the 20 preview tests on the new preview with the bypass secret.
+1. Ron runs the 20 preview tests on the new preview with the bypass secret:
+   ```
+   cd ~/worktrees-website/www-ga4-restore
+   read -rs "VERCEL_AUTOMATION_BYPASS_SECRET?Bypass secret: " && export VERCEL_AUTOMATION_BYPASS_SECRET && echo
+   PREVIEW_URL=https://cloudrent-website-jv64i3l9c-cloud-rent.vercel.app npx playwright test --config=playwright.ga4.config.ts tests/ga4/preview.ga4.spec.ts
+   unset VERCEL_AUTOMATION_BYPASS_SECRET
+   ```
 2. Ron approves the final privacy wording.
 3. I prepare the branch for merge.
 4. Ron approves production and deploys.
