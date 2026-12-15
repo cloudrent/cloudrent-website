@@ -34,7 +34,10 @@ export const OFFER_TERMS = Object.freeze({
   gst: 'All prices are in Australian dollars and exclude GST.',
 })
 
-/** Fixed attribution values. Never append visitor data to this link. */
+/**
+ * Fixed attribution values, the default Switch link. Never append visitor data to this link. A visitor
+ * who arrived from a campaign gets its approved UTM parameters instead (src/analytics, useSwitchCampaignUrl).
+ */
 export const CAMPAIGN_URL =
   'https://app.cloudrent.me/switch?utm_source=website&utm_medium=referral&utm_campaign=dec2026_switch'
 

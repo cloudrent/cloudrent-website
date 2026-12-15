@@ -5,7 +5,7 @@ import React from 'react'
 
 import { AdminBar } from '@/components/AdminBar'
 import { EyebrowBanner } from '@/components/EyebrowBanner'
-import { GoogleTagManager, GoogleTagManagerNoscript } from '@/components/GoogleTagManager'
+import { GoogleAnalytics } from '@/components/GoogleAnalytics'
 import { RevenueLeakPopup, AIVisibilityPopup } from '@/components/popups'
 import { PublicChatWidget } from '@/components/PublicChatWidget'
 import { OrganizationSchema } from '@/components/StructuredData'
@@ -43,8 +43,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <OrganizationSchema />
       </head>
       <body className="relative">
-        <GoogleTagManager />
-        <GoogleTagManagerNoscript />
+        {/* GA4 for public pages; never for editors previewing drafts */}
+        {!isEnabled && <GoogleAnalytics />}
         {/* Global Background */}
         <div className="fixed inset-0 -z-10 bg-[#0a0a1a]">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-brand-purple/20 via-[#0a0a1a] to-[#0a0a1a]" />

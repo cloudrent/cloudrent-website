@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import { ArrowRight, Database, FileText, History, Package, Sparkles, Tags, Users } from 'lucide-react'
 
-import { CAMPAIGN_URL } from '@/campaigns/dec2026Switch'
+import { SwitchCampaignLink } from './SwitchCampaignLink'
 
 import './switch-home.css'
 
@@ -39,9 +39,9 @@ export function SwitchMigrationSection() {
           <p className="switch-migration-scope">
             Migration scope depends on your source system and the data available for review.
           </p>
-          <a className="gold-button switch-migration-cta" href={CAMPAIGN_URL}>
+          <SwitchCampaignLink className="gold-button switch-migration-cta">
             Talk to us about your data migration <ArrowRight size={20} aria-hidden="true" />
-          </a>
+          </SwitchCampaignLink>
         </div>
         <div
           className="switch-migration-visual"

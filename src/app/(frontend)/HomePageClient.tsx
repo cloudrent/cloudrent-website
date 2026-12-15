@@ -50,7 +50,8 @@ import { LogoMarquee } from '@/components/LogoMarquee'
 import { IntegrationsRow } from '@/components/IntegrationsRow'
 import { SwitchHomeHero } from '@/components/campaigns/dec2026Switch/SwitchHomeHero'
 import { SwitchMigrationSection } from '@/components/campaigns/dec2026Switch/SwitchMigrationSection'
-import { CAMPAIGN_URL, HEADER_CTA } from '@/campaigns/dec2026Switch'
+import { HEADER_CTA } from '@/campaigns/dec2026Switch'
+import { useSwitchCampaignUrl } from '@/analytics/useSwitchCampaignUrl'
 import { useHomeTakeoverLive } from '@/hooks/useHomeTakeoverLive'
 
 // Dynamically import the carousel to reduce initial bundle size
@@ -262,6 +263,7 @@ export default function HomePageClient({ campaignLive = false }: { campaignLive?
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   const [showScorecard, setShowScorecard] = useState(false)
   const takeoverLive = useHomeTakeoverLive(campaignLive)
+  const campaignUrl = useSwitchCampaignUrl()
 
   return (
     <div className="min-h-screen">
@@ -803,7 +805,7 @@ export default function HomePageClient({ campaignLive = false }: { campaignLive?
       ═══════════════════════════════════════════════════════════════════════ */}
       <WhatChangesSection
         variant="homepage"
-        cta={takeoverLive ? { label: HEADER_CTA, href: CAMPAIGN_URL } : undefined}
+        cta={takeoverLive ? { label: HEADER_CTA, href: campaignUrl } : undefined}
       />
 
       {/* ═══════════════════════════════════════════════════════════════════════

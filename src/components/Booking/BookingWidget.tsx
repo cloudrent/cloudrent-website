@@ -362,8 +362,6 @@ export function BookingWidget({
           conversion_type: 'CloudRent Pro - Demo Requested',
           value: 25.00,
           currency: 'AUD',
-          user_email: formData.email,
-          company: formData.company,
         })
       }
     } catch (err: unknown) {

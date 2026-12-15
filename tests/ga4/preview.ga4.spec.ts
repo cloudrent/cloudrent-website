@@ -1,0 +1,228 @@
+/**
+ * The real Next.js build on a Vercel preview, served under www.cloudrent.me so it runs exactly as it
+ * will in production (live mode). Every www.cloudrent.me request from the browser is fetched from the
+ * preview instead; production www is only read, without a browser, for the SEO comparison. The GA4
+ * collection endpoints are recorded and aborted (network.ts), so no hit reaches GA4.
+ *
+ * Needs a Vercel "Protection Bypass for Automation" secret; it is read from the environment and never
+ * printed. Run (Ron):
+ *   PREVIEW_URL=https://cloudrent-website-<id>-cloud-rent.vercel.app \
+ *   VERCEL_AUTOMATION_BYPASS_SECRET=... \
+ *   pnpm exec playwright test --config=playwright.ga4.config.ts tests/ga4/preview.ga4.spec.ts
+ */
+import { expect, request as playwrightRequest, test, type BrowserContext, type Page } from '@playwright/test'
+
+import { PERSONAL, pageViews, quietPeriod, recordGoogle, waitForPageViews, type Recorder } from './network'
+
+const PREVIEW_URL = process.env.PREVIEW_URL?.replace(/\/$/, '')
+const BYPASS = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+const WWW = 'https://www.cloudrent.me'
+const REFERRER = 'https://news.test/story?id=123'
+const CAMPAIGN = '?utm_source=facebook&utm_medium=paid_social&utm_campaign=dec2026_switch'
+
+test.skip(!PREVIEW_URL || !BYPASS, 'Set PREVIEW_URL and VERCEL_AUTOMATION_BYPASS_SECRET to run against a preview')
+
+/** Analytics, advertising and session-recording requests. Fonts and images from Google hosts are not counted. */
+const TRACKING = /googletagmanager\.com|google-analytics\.com|analytics\.google\.com|google\.[a-z.]+\/(g\/collect|ccm|pagead)|doubleclick\.net|googleadservices\.com|clarity\.ms/
+
+async function servePreviewAsWww(context: BrowserContext): Promise<void> {
+  await context.route(`${WWW}/**`, async (route) => {
+    const req = route.request()
+    const url = req.url().replace(WWW, PREVIEW_URL!)
+    const response = await route.fetch({
+      url,
+      headers: { ...req.headers(), 'x-vercel-protection-bypass': BYPASS! },
+      maxRedirects: 0,
+    })
+    const headers = response.headers()
+    // A redirect from the preview names the preview host: point it back at www.
+    if (headers.location) headers.location = headers.location.replace(PREVIEW_URL!, WWW)
+    await route.fulfill({ response, headers })
+  })
+}
+
+let rec: Recorder
+let tracking: string[]
+
+test.beforeEach(async ({ context }) => {
+  rec = await recordGoogle(context)
+  tracking = []
+  context.on('request', (r) => {
+    if (TRACKING.test(r.url())) tracking.push(r.url())
+  })
+  await servePreviewAsWww(context)
+})
+
+test.afterEach(() => {
+  expect(rec.forbidden).toEqual([])
+  for (const hit of rec.hits) expect(hit.raw, hit.raw).not.toMatch(PERSONAL)
+  for (const u of tracking) expect(u).toMatch(/^https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-YRDCN8VZB6&l=crDataLayer$|\/g\/collect/)
+})
+
+async function open(page: Page, path: string, referer?: string): Promise<void> {
+  await page.goto(`${WWW}${path}`, { waitUntil: 'networkidle', ...(referer ? { referer } : {}) })
+}
+
+test('home page from a campaign: one page view, clean location, Switch links keep the campaign', async ({ page }) => {
+  await open(page, `/${CAMPAIGN}&email=jane%40mail.test&fbclid=F1`, REFERRER)
+  const views = await waitForPageViews(rec, 1)
+  await quietPeriod()
+  expect(pageViews(rec)).toHaveLength(1)
+  expect(views[0].params.dl).toBe(`${WWW}/${CAMPAIGN}`)
+  expect(views[0].params.dr).toBe('https://news.test/')
+  expect(views[0].params.gcs).toBe('G101')
+  expect(await page.evaluate(() => typeof (window as unknown as { dataLayer?: unknown }).dataLayer)).toBe('undefined')
+
+  const switchLinks = await page.locator('a[href^="https://app.cloudrent.me/switch"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
+  for (const href of switchLinks) expect(href).toBe(`https://app.cloudrent.me/switch${CAMPAIGN}`)
+})
+
+test('client-side navigation through the real header: one page view per page', async ({ page }) => {
+  await open(page, '/', REFERRER)
+  await waitForPageViews(rec, 1)
+  await page.locator('header a[href^="/pricing"]').first().click()
+  await page.waitForURL(/\/pricing\/?$/)
+  await waitForPageViews(rec, 2)
+  await page.locator('header a[href^="/features"]').first().click()
+  await page.waitForURL(/\/features\/?$/)
+  await waitForPageViews(rec, 3)
+  await quietPeriod()
+  const views = pageViews(rec).map((h) => [h.params.dl, h.params.dr])
+  expect(views).toEqual([
+    [`${WWW}/`, 'https://news.test/'],
+    [`${WWW}/pricing/`, `${WWW}/`],
+    [`${WWW}/features/`, `${WWW}/`],
+  ])
+  for (const h of pageViews(rec)) expect(h.params.dt).toMatch(/CloudRent/)
+  expect(rec.gtagLoads).toHaveLength(1)
+})
+
+test('search from the header: the page reloads without the tag and sends nothing', async ({ page }) => {
+  await open(page, '/pricing/')
+  await waitForPageViews(rec, 1)
+  await quietPeriod()
+  rec.clear()
+  tracking.length = 0
+  const searchLink = page.locator('header a[href^="/search"]').first()
+  expect(await searchLink.count(), 'the header has a search link').toBe(1)
+  const reload = page.waitForEvent('load')
+  await searchLink.click()
+  await reload
+  await page.waitForURL(/\/search\/?/)
+  expect(await page.evaluate(() => window.__crGoogleTag?.tagLoaded)).toBe(false)
+  await quietPeriod()
+  expect(rec.hits).toEqual([])
+  expect(tracking).toEqual([])
+})
+
+for (const path of [
+  '/admin/',
+  '/next/preview/?path=/pricing/&previewSecret=not-the-secret',
+  '/api/booking/settings/?type=demo',
+  '/search/?q=jane.smith%40mail.test',
+  '/embed/demo/',
+  '/embed/training/',
+  '/links/',
+  '/help/',
+  '/dollar-offer/',
+]) {
+  test(`no analytics request from ${path}`, async ({ page }) => {
+    await open(page, path, REFERRER)
+    await quietPeriod()
+    expect(rec.hits).toEqual([])
+    expect(tracking).toEqual([])
+  })
+}
+
+test('Global Privacy Control: nothing loads and nothing is sent', async ({ page }) => {
+  await page.addInitScript(`Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true })`)
+  await open(page, '/pricing/', REFERRER)
+  await quietPeriod()
+  expect(tracking).toEqual([])
+})
+
+test('the privacy page shows the analytics choice', async ({ page }) => {
+  await open(page, '/privacy/')
+  await expect(page.getByTestId('analytics-choice')).toContainText('Analytics is on in this browser.')
+  await expect(page.getByRole('button', { name: 'Turn off analytics' })).toBeVisible()
+})
+
+test('forms still render (not submitted)', async ({ page }) => {
+  await open(page, '/contact/')
+  await expect(page.locator('input[type="email"]').first()).toBeVisible()
+  await expect(page.locator('textarea').first()).toBeVisible()
+  await open(page, '/demo/')
+  await expect(page.locator('main')).toContainText(/demo/i)
+  await open(page, '/trial/')
+  await expect(page.locator('a, button').filter({ hasText: /trial|start|get started/i }).first()).toBeVisible()
+})
+
+test('a preview host itself is a dry run: nothing loads or sends', async ({ page, context }) => {
+  // The bypass header goes to the preview host only, never to any other host.
+  await context.route(`${PREVIEW_URL}/**`, (route) =>
+    route.continue({ headers: { ...route.request().headers(), 'x-vercel-protection-bypass': BYPASS! } }),
+  )
+  await page.goto(`${PREVIEW_URL}/pricing/`, { waitUntil: 'networkidle' })
+  await quietPeriod()
+  expect(tracking).toEqual([])
+  const diag = await page.evaluate(() => window.__crGoogleTag)
+  expect(diag?.mode).toBe('dryrun')
+  expect(diag?.pageViews).toHaveLength(1)
+})
+
+/** Head metadata that search engines and link previews read. */
+async function headMetadata(html: string): Promise<Record<string, string>> {
+  const pick = (re: RegExp) => [...html.matchAll(re)].map((m) => m[0].replace(/\s+/g, ' ')).sort().join('\n')
+  return {
+    title: pick(/<title>[^<]*<\/title>/g),
+    meta: pick(/<meta (?:name|property)="(?:description|robots|og:[^"]+|twitter:[^"]+)"[^>]*>/g),
+    canonical: pick(/<link rel="canonical"[^>]*>/g),
+    jsonLd: pick(/<script type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/g),
+  }
+}
+
+test('SEO metadata is unchanged from production', async () => {
+  const prod = await playwrightRequest.newContext()
+  const preview = await playwrightRequest.newContext({ extraHTTPHeaders: { 'x-vercel-protection-bypass': BYPASS! } })
+  for (const path of ['/', '/pricing/', '/features/', '/contact/', '/demo/', '/equipment-rental-software/', '/posts/', '/privacy/']) {
+    const [a, b] = await Promise.all([
+      prod.get(`${WWW}${path}`).then((r) => r.text()),
+      preview.get(`${PREVIEW_URL}${path}`).then((r) => r.text()),
+    ])
+    const prodMeta = await headMetadata(a)
+    const previewMeta = await headMetadata(b.replaceAll(PREVIEW_URL!, WWW))
+    expect(previewMeta, path).toEqual(prodMeta)
+    expect(b).not.toMatch(/GTM-T74BM7NG|googletagmanager\.com\/gtm\.js|clarity\.ms/)
+  }
+})
+
+test('third-party script weight: production (GTM) against the preview (gtag.js)', async ({ browser }) => {
+  const measure = async (context: BrowserContext, url: string) => {
+    const page = await context.newPage()
+    let bytes = 0
+    page.on('response', async (r) => {
+      if (/googletagmanager\.com/.test(r.url())) bytes += (await r.body().catch(() => Buffer.alloc(0))).length
+    })
+    await page.goto(url, { waitUntil: 'networkidle' })
+    await quietPeriod()
+    const nav = await page.evaluate(() => {
+      const n = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming
+      return { domContentLoaded: Math.round(n.domContentLoadedEventEnd), load: Math.round(n.loadEventEnd) }
+    })
+    await page.close()
+    return { bytes, ...nav }
+  }
+  const prodContext = await browser.newContext()
+  await recordGoogle(prodContext) // production: block collection too
+  const prod = await measure(prodContext, `${WWW}/pricing/`)
+  await prodContext.close()
+  // The test's own context serves the preview as www.
+  const previewContext = await browser.newContext()
+  await recordGoogle(previewContext)
+  await servePreviewAsWww(previewContext)
+  const preview = await measure(previewContext, `${WWW}/pricing/`)
+  await previewContext.close()
+  // Timings are for the record only: the preview is fetched through the test, so it is slower by design.
+  console.log('third-party tag bytes and timings (ms):', JSON.stringify({ production: prod, preview }))
+  expect(preview.bytes).toBeLessThan(prod.bytes)
+})

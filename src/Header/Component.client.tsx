@@ -8,7 +8,8 @@ import { Menu, X, Search } from 'lucide-react'
 import type { Header } from '@/payload-types'
 
 import { LogoWordmark } from '@/components/Logo/LogoWordmark'
-import { CAMPAIGN_URL, HEADER_CTA } from '@/campaigns/dec2026Switch'
+import { HEADER_CTA } from '@/campaigns/dec2026Switch'
+import { useSwitchCampaignUrl } from '@/analytics/useSwitchCampaignUrl'
 import { useHomeTakeoverLive } from '@/hooks/useHomeTakeoverLive'
 import { HeaderNav } from './Nav'
 
@@ -45,6 +46,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data, campaignLive =
   /* Storing the value in a useState to avoid hydration errors */
   const [theme, setTheme] = useState<string | null>(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const campaignUrl = useSwitchCampaignUrl()
   const { headerTheme, setHeaderTheme } = useHeaderTheme()
   const pathname = usePathname()
   const takeoverLive = useHomeTakeoverLive(campaignLive)
@@ -89,7 +91,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data, campaignLive =
             </a>
             {showCampaignCta ? (
               <a
-                href={CAMPAIGN_URL}
+                href={campaignUrl}
                 className="rounded-lg px-4 py-1.5 text-sm font-bold transition-all"
                 style={CAMPAIGN_CTA_STYLE}
               >
@@ -158,7 +160,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data, campaignLive =
             <div className="mt-4 flex flex-col gap-3 px-4">
               {showCampaignCta ? (
                 <a
-                  href={CAMPAIGN_URL}
+                  href={campaignUrl}
                   className="rounded-xl px-6 py-3 text-center font-bold"
                   style={CAMPAIGN_CTA_STYLE}
                   onClick={() => setMobileMenuOpen(false)}
