@@ -25,8 +25,8 @@ Approved by Ron on 2026-12-15 (Option A, 12 requirements). Nothing goes to produ
 
 ## Results (2026-12-15)
 - `npx tsc --noEmit 2>&1 | grep -c "error TS"`: 0 on 916b26c, 0 on this branch (tests included).
-- Unit: `vitest run tests/int/ga4-policy.int.spec.ts tests/int/dec2026-switch.int.spec.ts`: 32 passed. The mirror check ran against cloudrent-pro f471e5a8.
-- Browser network test: `playwright test --config=playwright.ga4.config.ts`: 21 passed, 18 preview tests skipped (need PREVIEW_URL and the bypass secret). Output: tasks/www-ga4-restore/runtime-network-test.txt.
+- Unit: `vitest run tests/int/ga4-policy.int.spec.ts tests/int/dec2026-switch.int.spec.ts`: 33 passed. The mirror check ran against cloudrent-pro f471e5a8.
+- Browser network test: `playwright test --config=playwright.ga4.config.ts`: 21 passed (plus sitemap 1 passed), 19 preview tests skipped (need PREVIEW_URL and the bypass secret). Output: tasks/www-ga4-restore/runtime-network-test.txt.
 
 ## Findings for Ron
 - gtag.js sends each GA4 hit to www.google-analytics.com/g/collect (or region1 variants) and a copy to www.google.com/g/collect. One early test run blocked only google-analytics.com; see "Test page views to exclude" below. Every later run blocks all of them.
@@ -73,3 +73,28 @@ cs_live_a1b2c3) or addresses (12-smith-st-brisbane). Only an exact list of appro
 
 ## Sitemap check (item 5)
 tests/ga4/sitemap.ga4.spec.ts: production sitemap 83 pages, 80 measured, 3 deliberately not (/search, /links, /dollar-offer), none missing.
+
+<!-- REPORT START -->
+## Report: pre-production items 1 to 8 (2026-12-15)
+Branch `feat/www-ga4-restore` at `369548f`, pushed. Preview built: https://cloudrent-website-htnj6yh3e-cloud-rent.vercel.app. Production still on 916b26c. App unchanged. No legacy GTM events restored.
+
+Checks: tsc 0 errors (main 0). Vitest 33 passed. Playwright runtime 21 passed, sitemap 1 passed, 19 preview tests skipped (need the bypass secret).
+
+1. Preview tests (Ron): Vercel, cloudrent-website, Settings, Deployment Protection, Protection Bypass for Automation, generate and copy. Then:
+   ```
+   cd ~/worktrees-website/www-ga4-restore
+   read -rs "VERCEL_AUTOMATION_BYPASS_SECRET?Bypass secret: " && export VERCEL_AUTOMATION_BYPASS_SECRET && echo
+   PREVIEW_URL=https://cloudrent-website-htnj6yh3e-cloud-rent.vercel.app npx playwright test --config=playwright.ga4.config.ts tests/ga4/preview.ga4.spec.ts
+   unset VERCEL_AUTOMATION_BYPASS_SECRET
+   ```
+   The secret is never written to a file and is sent only to the preview host.
+2. Privacy wording (for approval): section 8 gains "Google Analytics: Visit statistics for this website (see Analytics choices below)". New subsection "Analytics choices": "We use Google Analytics to count visits to the public pages of this website. It records the page, the address of the website you came from (not the page) and approved campaign tags. It does not collect names, email addresses or anything you type, and Google advertising features are off. Analytics is off when your browser sends a Global Privacy Control or Do Not Track signal." Status lines: "Analytics is on in this browser." (Turn off analytics), "Analytics is off in this browser." (Turn on analytics), "Analytics is off because your browser sends a Global Privacy Control or Do Not Track signal.", "Analytics is not used on this version of the website."
+3. App network audit (read-only, all collection blocked): /switch and /switch/terms send page_view and user_engagement to www.google-analytics.com and www.google.com/g/collect. /, /login, /register, /try send nothing. /switch with GPC sends nothing. Separate finding: reCAPTCHA on /switch and /register carries google.com cookies. Output: tasks/www-ga4-restore/network-audit.txt.
+4. Untagged visitors get https://app.cloudrent.me/switch?utm_source=website&utm_medium=referral&utm_campaign=dec2026_switch. Verified in production: the app reported that dl and dr=https://www.cloudrent.me/.
+5. Sitemap check: tests/ga4/sitemap.ga4.spec.ts. Production: 83 pages, 80 measured, 3 deliberately not (/search, /links, /dollar-offer), none missing.
+6. UTM values: not confirmed. The shared format rule blocks @, spaces, capitals, phone numbers and long tokens, but passes jane.smith.gmail.com, janesmith, jsmith1975, a1b2c3d4e5f6g7h, cs_live_a1b2c3, 12-smith-st-brisbane. Only an exact approved-value list can guarantee it. Decision for Ron.
+7. Test page views: 8, on 2026-12-15 14:06:51 to about 14:09:40 AEST (04:06:51 to 04:09:40 UTC), to www.google.com/g/collect only. One facebook / paid_social / dec2026_switch session; the rest news.test referral and direct. Identify by title "Harness", referrer news.test, or that session in the window. Table above.
+8. Automatic parameters: all captured; none carries a name, email, phone, typed text, user id or user-provided data. No cookies on collection requests. IP address and user-agent go with every request.
+
+Decisions for Ron: approve the privacy wording; choose an exact UTM allowlist (with values) or keep the shared format rule; run the preview tests.
+<!-- REPORT END -->
