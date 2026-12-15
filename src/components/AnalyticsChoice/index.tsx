@@ -2,7 +2,12 @@
 
 import React, { useEffect, useState } from 'react'
 
-import { getAnalyticsChoice, setAnalyticsOptOut, type AnalyticsChoice as Choice } from '@/analytics/googleAnalytics'
+import {
+  getAnalyticsChoice,
+  setAnalyticsOptOut,
+  subscribeAnalyticsChoice,
+  type AnalyticsChoice as Choice,
+} from '@/analytics/googleAnalytics'
 import { GA4_MODE_OVERRIDE } from '@/components/GoogleAnalytics'
 
 const STATUS: Record<Choice, string> = {
@@ -18,7 +23,10 @@ export function AnalyticsChoice() {
   const [choice, setChoice] = useState<Choice | null>(null)
 
   useEffect(() => {
-    setChoice(getAnalyticsChoice(GA4_MODE_OVERRIDE))
+    const update = () => setChoice(getAnalyticsChoice(GA4_MODE_OVERRIDE))
+    update()
+    // Follows a change made in another tab or on app.cloudrent.me.
+    return subscribeAnalyticsChoice(update)
   }, [])
 
   return (

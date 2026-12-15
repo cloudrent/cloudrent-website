@@ -11,12 +11,12 @@ export function isCollection(url: URL): boolean {
 }
 
 /**
- * gtag.js tag diagnostics (googletagmanager.com/td): a sampled beacon with the tag version and the
- * page host and path, no client id and no event. Not GA4 data, but it goes to Google, so tests record
- * and abort it like collection.
+ * gtag.js tag diagnostics, sampled by Google: googletagmanager.com/td (tag version, page host and
+ * path) and googletagmanager.com/a (tag version and execution codes, no page). No client id and no
+ * event. Not GA4 data, but they go to Google, so tests record and abort them like collection.
  */
 export function isTagDiagnostics(url: URL): boolean {
-  return url.hostname === 'www.googletagmanager.com' && url.pathname === '/td'
+  return url.hostname === 'www.googletagmanager.com' && (url.pathname === '/td' || url.pathname === '/a')
 }
 
 /** Hosts that must never be contacted: Google Ads, GTM containers and Clarity. */

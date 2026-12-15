@@ -57,7 +57,7 @@ test.afterEach(() => {
   expect(rec.forbidden).toEqual([])
   expect(diagnosticsProblems(rec)).toEqual([])
   for (const hit of rec.hits) expect(hit.raw, hit.raw).not.toMatch(PERSONAL)
-  for (const u of tracking) expect(u).toMatch(/^https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-YRDCN8VZB6&l=crDataLayer$|\/g\/collect|^https:\/\/www\.googletagmanager\.com\/td\?/)
+  for (const u of tracking) expect(u).toMatch(/^https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-YRDCN8VZB6&l=crDataLayer$|\/g\/collect|^https:\/\/www\.googletagmanager\.com\/(td|a)\?/)
 })
 
 async function open(page: Page, path: string, referer?: string): Promise<void> {

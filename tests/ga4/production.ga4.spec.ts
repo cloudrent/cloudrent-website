@@ -35,7 +35,7 @@ test.afterEach(() => {
   expect(diagnosticsProblems(rec)).toEqual([])
   expect(unexpectedGoogle(rec)).toEqual([])
   for (const hit of rec.hits) expect(hit.raw, hit.raw).not.toMatch(PERSONAL)
-  for (const u of tracking) expect(u).toMatch(/^https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-YRDCN8VZB6&l=crDataLayer$|\/g\/collect|^https:\/\/www\.googletagmanager\.com\/td\?/)
+  for (const u of tracking) expect(u).toMatch(/^https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-YRDCN8VZB6&l=crDataLayer$|\/g\/collect|^https:\/\/www\.googletagmanager\.com\/(td|a)\?/)
   console.log(`collection requests recorded and aborted: ${rec.hits.length}`)
 })
 

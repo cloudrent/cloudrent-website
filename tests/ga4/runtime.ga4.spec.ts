@@ -169,7 +169,7 @@ test('the opt-out control: turning analytics off stops the tag, clears its cooki
 const optOutCookie = async (context: import('@playwright/test').BrowserContext) =>
   (await context.cookies(WWW)).filter((c) => c.name === 'cr_analytics_optout')
 
-test('the opt-out is shared with app.cloudrent.me: set on .cloudrent.me, honoured from either site, removed on opt-in', async ({ page, context }) => {
+test('the opt-out is shared with app.cloudrent.me: set on .cloudrent.me, honoured from either site, "0" on opt-in', async ({ page, context }) => {
   await open(page, `${WWW}/privacy/`)
   await waitForPageViews(rec, 1)
   await quietPeriod()
@@ -197,12 +197,12 @@ test('the opt-out is shared with app.cloudrent.me: set on .cloudrent.me, honoure
   expect(await appOptedOut.evaluate(() => (window as unknown as { __ga: { getAnalyticsChoice: () => string } }).__ga.getAnalyticsChoice())).toBe('off')
   await fresh.close()
 
-  // Turning analytics back on removes the shared cookie.
+  // Turning analytics back on records "0" for both sites.
   const on = page.waitForEvent('load')
   await page.evaluate(() => (window as unknown as { __ga: { setAnalyticsOptOut: (off: boolean) => void } }).__ga.setAnalyticsOptOut(false))
   await on
   await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true)
-  expect(await optOutCookie(context)).toEqual([])
+  expect((await optOutCookie(context)).map((c) => [c.value, c.domain])).toEqual([['0', '.cloudrent.me']])
   await waitForPageViews(rec, 1)
 })
 

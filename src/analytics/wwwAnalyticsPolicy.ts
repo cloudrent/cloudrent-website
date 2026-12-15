@@ -8,14 +8,13 @@
  *   in the page, nothing loads or sends. Everywhere else (localhost, other hosts) it is off.
  * - Only routes on the allowlist below are measured. An unknown route, a new CMS page, search, the
  *   CMS admin, preview, API and embedded routes are never measured.
- * - page_location: origin, path and approved campaign values only (approvedCampaignValues.ts, exact
- *   match). Never a fragment.
+ * - page_location: origin, path and approved campaign values only (cleanSearch with
+ *   approvedCampaignValues.ts, exact match). Never a fragment.
  * - page_referrer: the referring site's origin only.
  *
  * No Google Ads, GTM or Clarity. Approved 15 December 2026 (tasks/www-ga4-restore.md).
  */
-import { approvedCampaignSearch } from './approvedCampaignValues'
-import { cleanHash, normalisePath, type AnalyticsMode } from './googleTagPolicy'
+import { cleanSearch, normalisePath, type AnalyticsMode } from './googleTagPolicy'
 
 /** The only host that sends to Google. */
 export const WWW_LIVE_HOST = 'www.cloudrent.me'
@@ -120,16 +119,7 @@ export function canonicalPath(pathname: string): string {
 
 /** page_location for GA4: origin, canonical path, approved campaign values. Never a fragment. */
 export function wwwPageLocation(url: { origin: string; pathname: string; search: string }): string {
-  return `${url.origin}${canonicalPath(url.pathname)}${approvedCampaignSearch(url.search)}`
-}
-
-/**
- * What a measured page may show in its address bar before the tag loads: same path, approved
- * campaign values, a plain anchor. Stricter than the app's cleanRelativeUrl, whose value rule is a
- * format check: here an unknown value never stays where the tag could read it.
- */
-export function wwwCleanRelativeUrl(url: { pathname: string; search: string; hash: string }): string {
-  return `${url.pathname}${approvedCampaignSearch(url.search)}${cleanHash(url.hash)}`
+  return `${url.origin}${canonicalPath(url.pathname)}${cleanSearch(url.search)}`
 }
 
 /** The referrer GA4 may report: the referring site's origin only, or '' when there is none. */
@@ -165,7 +155,7 @@ export const CAMPAIGN_UTM_STORAGE_KEY = 'cr-campaign-utms'
  * Only a set with an approved utm_source counts as a campaign arrival.
  */
 export function campaignUtms(search: string): string {
-  const clean = approvedCampaignSearch(search)
+  const clean = cleanSearch(search)
   return new URLSearchParams(clean).has('utm_source') ? clean : ''
 }
 
@@ -180,38 +170,3 @@ export function switchCampaignUrl(defaultUrl: string, stored: string | null): st
   return `${url.origin}${url.pathname}${stored}`
 }
 
-/**
- * The analytics opt-out shared by www.cloudrent.me and the app's public pages on app.cloudrent.me.
- * Each site also keeps its own localStorage choice, but localStorage is per host, so only a cookie on
- * the parent domain carries the choice across. It holds no identifier, only "1". The app reads the
- * same cookie (tasks/www-ga4-restore/app-analytics-hotfix.md, app hotfix).
- */
-export const SHARED_OPT_OUT_COOKIE = 'cr_analytics_optout'
-/** 400 days, the longest a browser keeps a cookie. Renewed on every visit while the choice stands. */
-export const SHARED_OPT_OUT_MAX_AGE = 400 * 24 * 60 * 60
-
-/** cloudrent.me on any cloudrent.me host, so the choice reaches every subdomain; null elsewhere (host-only cookie). */
-export function sharedOptOutDomain(hostname: string): string | null {
-  const host = hostname.toLowerCase()
-  return host === 'cloudrent.me' || host.endsWith('.cloudrent.me') ? 'cloudrent.me' : null
-}
-
-/** The document.cookie string that sets (off = true) or removes the shared opt-out. */
-export function sharedOptOutCookie(location: { hostname: string; protocol: string }, off: boolean): string {
-  const domain = sharedOptOutDomain(location.hostname)
-  return [
-    `${SHARED_OPT_OUT_COOKIE}=${off ? '1' : ''}`,
-    'Path=/',
-    domain ? `Domain=${domain}` : '',
-    off ? `Max-Age=${SHARED_OPT_OUT_MAX_AGE}` : 'Max-Age=0',
-    'SameSite=Lax',
-    location.protocol === 'https:' ? 'Secure' : '',
-  ]
-    .filter(Boolean)
-    .join('; ')
-}
-
-/** True when document.cookie carries the shared opt-out. */
-export function hasSharedOptOut(cookieHeader: string): boolean {
-  return cookieHeader.split(';').some((part) => part.trim() === `${SHARED_OPT_OUT_COOKIE}=1`)
-}

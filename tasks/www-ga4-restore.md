@@ -27,7 +27,9 @@ Approved by Ron on 2026-12-15 (Option A, 12 requirements). Nothing goes to produ
 - [x] App hotfix brief (UTM allowlist, shared opt-out, app notice): tasks/www-ga4-restore/app-analytics-hotfix.md.
 - [x] Post-deploy check: tests/ga4/production.ga4.spec.ts (19 tests, all collection blocked).
 - [ ] Preview integration test run with the bypass secret (Ron): 20 tests.
-- [ ] App hotfix deployed before or with the website (Ron).
+- [x] App hotfix prepared: cloudrent-pro `hotfix/analytics-allowlist` 8b9fd9df (V1 freeze exception approved by Ron).
+- [x] Website uses the app's shared choice rules (mirror) and approved list (whole-file copy); cross-site browser tests.
+- [ ] App hotfix deployed and verified (Ron; tests/ga4/app-production.ga4.spec.ts).
 - [ ] Production deploy (Ron's approval).
 
 ## Results (2026-12-15)
@@ -65,6 +67,20 @@ Sent to www.google.com/g/collect only (www.google-analytics.com was blocked). Ea
 - Possibly also user_engagement events for the same sessions.
 - Unknown whether www.google.com/g/collect feeds GA4 reports. If these appear: page title starts with "Harness", or referrer news.test, or the facebook / paid_social / dec2026_switch session in that window.
 - No personal data in any of them (npa=1, gcs=G101, no user id or user-provided data).
+
+## Production verification activity log (for exclusion from campaign reporting)
+Every automated run blocks GA4 collection (www.google-analytics.com, region1, analytics.google.com, www.google.com/g/collect)
+and the gtag.js diagnostics beacons (googletagmanager.com/td and /a), so a run is expected to create no GA4 events.
+Anything that did reach Google is listed here.
+
+| When (AEST) | What | Reached Google | GA4 events to exclude |
+|---|---|---|---|
+| 2026-12-15 14:06:51 to about 14:09:40 | Runtime test, www.google.com/g/collect not yet blocked | 8 page views (table above) | Yes: see "Test page views to exclude" |
+| 2026-12-15 about 17:30 to 17:36 | Runtime test, /td not yet blocked | 1 tag diagnostics beacon for www.cloudrent.me/ | None (not a GA4 hit) |
+| 2026-12-15 about 18:57 to 19:04 | Runtime test, /a not yet blocked | 5 tag diagnostics beacons, no page address | None (not a GA4 hit) |
+| (after the app deploy) | app-production.ga4.spec.ts | expected: nothing | to record |
+| (after the website deploy) | production.ga4.spec.ts | expected: nothing | to record |
+
 
 ## Network audit (item 3), 2026-12-15
 Output: tasks/www-ga4-restore/network-audit.txt (tests/ga4/audit.ga4.spec.ts). Read-only; every collection endpoint blocked.
@@ -188,8 +204,7 @@ This is recorded as a separate open privacy review item ("Separate privacy revie
 3. I prepare the branch for merge.
 4. Ron approves production and deploys.
 
-<!-- REPORT START -->
-## Report: shared cookies, cross-site opt-out, merge preparation (2026-12-15)
+## Report: shared cookies, cross-site opt-out, merge preparation (2026-12-15, earlier)
 Branch `feat/www-ga4-restore`, worktree `~/worktrees-website/www-ga4-restore`. origin/main has not moved (916b26c), so the branch merges cleanly. Production unchanged. App, reCAPTCHA and legacy conversion events unchanged.
 
 ### 1. Does the opt-out apply across both subdomains? It did not; the website side is now fixed
@@ -280,4 +295,57 @@ I will record the run window here. If any GA4 event ever reaches Google (none sh
 3. Merge `feat/www-ga4-restore` into main with `--no-ff`. Vercel deploys production from main.
 4. Run the production check above and send me the output. I record the window and any events.
 5. Optional: remove the unused NEXT_PUBLIC_GTM_ID Vercel env var.
+
+<!-- REPORT START -->
+## Report: app hotfix first, website aligned to it (2026-12-15)
+Website branch `feat/www-ga4-restore`, worktree `~/worktrees-website/www-ga4-restore`. Not merged, not deployed. The website waits for the app hotfix to be live and verified.
+
+App hotfix: cloudrent-pro `hotfix/analytics-allowlist` at `8b9fd9df`, pushed, not merged. Its full report is in cloudrent-pro `tasks/hotfix-analytics-allowlist.md` (`wt report hotfix-analytics-allowlist`).
+
+### Website changes in this round
+- **One source of truth with the app:**
+  - `src/analytics/googleTagPolicy.ts` is regenerated from the hotfix policy. It is verbatim, and the parity test checks it.
+  - `src/analytics/approvedCampaignValues.ts` is now a whole-file copy of the app's, with a new parity test.
+  - The website's own `approvedCampaignSearch`, `wwwCleanRelativeUrl` and opt-out helpers are removed. page_location, the address bar and the Switch link use the mirrored `cleanSearch` and `cleanRelativeUrl`.
+- **Shared choice, same rules as the app** (`src/analytics/googleAnalytics.ts`):
+  - Cookie "1" means off and "0" means turned back on. Turning back on no longer deletes the cookie, so an old local opt-out on the other site cannot bring it back.
+  - `storedChoicePlan` migrates and renews the choice.
+  - `watchChoice` re-checks on focus, visibility, cookie changes and every second.
+  - `stopMeasuring` stops a page that is already open. Once analytics has been off in a document, it stays off until a new page load.
+  - Turning back on does nothing under GPC or DNT.
+  - `subscribeAnalyticsChoice` lets the /privacy control follow changes made in other tabs and on the app.
+- **New finding, now blocked:** gtag.js also sends a sampled `googletagmanager.com/a` diagnostics beacon. It carries the tag version and execution codes only: no page, no client id, no event. One test run let 5 through at about 18:57 to 19:04 AEST. They are not GA4 hits, so there is nothing to exclude. Every suite now records and aborts `/a` and `/td`.
+
+### Tests
+- **Unit:** `CLOUDRENT_PRO_DIR=~/worktrees/hotfix-analytics-allowlist npx vitest run tests/int/ga4-policy.int.spec.ts tests/int/dec2026-switch.int.spec.ts` gives "Tests  44 passed (44)". That includes both parity tests against the hotfix.
+- **Cross-site** (`tests/ga4/crosssite.ga4.spec.ts`, new, needs `APP_DIST`): the website runtime on www plus a production-mode build of the app hotfix on app.cloudrent.me, in one browser. 10 tests, run twice, all passed. They cover:
+  - opting out and back on in both directions
+  - open tabs in both directions, including the notice updating and no restart after turning back on
+  - migration of a pre-hotfix local opt-out, and a cleared cookie
+  - GPC and DNT never overridden
+- **App production check** (`tests/ga4/app-production.ga4.spec.ts`, new): 10 tests, run after the app deploy. They passed against the local build. They check:
+  - a clean page view and the notice wording and link
+  - unknown values dropped
+  - the www opt-out honoured
+  - a legacy opt-out migrated
+  - the buttons writing "1" and "0"
+  - GPC
+  - untagged pages /, /login, /register and /try sending nothing
+- **Full run** with `APP_DIST`: "39 skipped, 37 passed (7.4m)".
+  - The 37 are runtime 24, sitemap 1, audit 2 and cross-site 10.
+  - The 39 skipped are 20 preview tests (bypass secret) and 19 website production checks.
+  - Output is in tasks/www-ga4-restore/runtime-network-test.txt.
+- `npx tsc --noEmit`: 0 errors. eslint on the changed files: no errors.
+
+### Production verification activity
+Logged in "Production verification activity log" above, including the two diagnostics-beacon runs. Each post-deploy check is added there with its window when it runs.
+
+### Order (Ron)
+1. Review and merge the app hotfix, then deploy the app to production.
+2. App check: `APP_PRODUCTION_CHECK=1 npx playwright test --config=playwright.ga4.config.ts tests/ga4/app-production.ga4.spec.ts`. Send me the output.
+3. Website preview tests, 20, on the preview for this commit, with the bypass secret.
+4. Merge `feat/www-ga4-restore` into main with `--no-ff`. Vercel deploys production.
+5. Website check: `PRODUCTION_CHECK=1 npx playwright test --config=playwright.ga4.config.ts tests/ga4/production.ga4.spec.ts`. Send me the output.
+
+Once the hotfix is on cloudrent-pro main, the website parity tests pass against `~/cloudrent-pro` again without `CLOUDRENT_PRO_DIR`, after ~/cloudrent-pro is updated to main.
 <!-- REPORT END -->

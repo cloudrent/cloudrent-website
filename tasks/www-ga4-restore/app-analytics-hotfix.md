@@ -1,5 +1,9 @@
 # App analytics hotfix: exact UTM allowlist, shared opt-out, privacy notice
 
+Status (15 Dec 2026, later): implemented on cloudrent-pro `hotfix/analytics-allowlist` (8b9fd9df), with one change
+from this brief: turning analytics back on writes "0" rather than deleting the cookie, so an old local opt-out on the
+other site cannot bring it back. See cloudrent-pro tasks/hotfix-analytics-allowlist.md. The text below is the original brief.
+
 Status: prepared for a separate, controlled app hotfix. Nothing in the app has changed. Proposed branch
 `hotfix/analytics-allowlist` (Ron runs `wt new hotfix-analytics-allowlist`, or approves CC creating it under the hotfix
 lane). The app is under the V1 freeze: this is privacy remediation, so it fits the hotfix lane; record it in the

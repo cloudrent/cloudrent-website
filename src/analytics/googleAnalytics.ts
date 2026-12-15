@@ -21,21 +21,22 @@ import {
   CONSENT_STORAGE_KEY,
   GA4_MEASUREMENT_ID,
   cleanHash,
+  cleanRelativeUrl,
   isAnalyticsConsentDenied,
   normalisePath,
+  readSharedConsent,
+  sharedConsentCookie,
+  storedChoicePlan,
   type AnalyticsMode,
 } from './googleTagPolicy'
 import {
   CAMPAIGN_UTM_STORAGE_KEY,
   campaignUtms,
-  hasSharedOptOut,
-  sharedOptOutCookie,
   isTrackedPath,
   originOnlyReferrer,
   pageViewDecision,
   switchCampaignUrl,
   wwwAnalyticsMode,
-  wwwCleanRelativeUrl,
   wwwPageLocation,
 } from './wwwAnalyticsPolicy'
 
@@ -71,6 +72,9 @@ let gtag: ((...args: unknown[]) => void) | null = null
 let lastPath: string | null = null
 let routesSeen = 0
 let leaving = false
+/** Analytics was off at some point in this document (see consentDenied). */
+let offSeen = false
+const choiceListeners = new Set<() => void>()
 
 function readStorage(storage: () => Storage, key: string): string | null {
   try {
@@ -96,22 +100,41 @@ function browserSignals(): { globalPrivacyControl: unknown; doNotTrack: unknown 
   }
 }
 
+function removeStorage(storage: () => Storage, key: string): void {
+  try {
+    storage().removeItem(key)
+  } catch {
+    // Storage blocked: nothing was stored.
+  }
+}
+
+function writeSharedConsent(choice: 'off' | 'on'): void {
+  document.cookie = sharedConsentCookie(window.location, choice)
+}
+
 /**
- * The visitor's own choice: 'denied' when they turned analytics off here (localStorage) or on any
- * cloudrent.me site that shares the opt-out cookie (the app's public pages).
+ * The visitor's own choice from the cookie shared with app.cloudrent.me and this site's localStorage
+ * (storedChoicePlan, shared with the app). With `apply`, also brings the two records into line:
+ * copies a local opt-out to the shared cookie, renews it, or drops a local opt-out reversed on the app.
  */
-function storedChoice(): string | null {
-  if (hasSharedOptOut(document.cookie)) return 'denied'
-  return readStorage(() => localStorage, CONSENT_STORAGE_KEY)
+function storedChoice(apply: boolean): 'denied' | null {
+  const plan = storedChoicePlan(readSharedConsent(document.cookie), readStorage(() => localStorage, CONSENT_STORAGE_KEY))
+  if (apply) {
+    if (plan.renewSharedOff) writeSharedConsent('off')
+    if (plan.writeLocalDenied) writeStorage(() => localStorage, CONSENT_STORAGE_KEY, 'denied')
+    if (plan.clearLocalDenied) removeStorage(() => localStorage, CONSENT_STORAGE_KEY)
+  }
+  return plan.stored
 }
 
-/** Sets or removes the opt-out cookie shared with app.cloudrent.me. */
-function writeSharedOptOut(off: boolean): void {
-  document.cookie = sharedOptOutCookie(window.location, off)
-}
-
+/**
+ * True when analytics must not run in this document. Once it has been off here, it stays off until a
+ * new page load, so turning it back on in another tab never restarts a page silently.
+ */
 function consentDenied(): boolean {
-  return isAnalyticsConsentDenied({ ...browserSignals(), stored: storedChoice() })
+  if (offSeen) return true
+  offSeen = isAnalyticsConsentDenied({ ...browserSignals(), stored: storedChoice(false) })
+  return offSeen
 }
 
 /** Keeps the approved campaign parameters a visitor arrived with, for the Switch link. First-party only. */
@@ -125,16 +148,55 @@ export function startAnalytics(options: { override?: string | null } = {}): void
   if (mode) return
   mode = wwwAnalyticsMode(window.location.hostname, options.override)
   rememberCampaign()
-  // Keep a standing opt-out from expiring, and carry one made only here (localStorage) to the app.
-  if (mode !== 'off' && storedChoice() === 'denied') writeSharedOptOut(true)
   diagnostics = { mode, consent: 'granted', tagLoaded: false, loaded: [], pageViews: [], reloads: 0 }
-  if (mode !== 'off') window.__crGoogleTag = diagnostics
+  if (mode === 'off') return
+  window.__crGoogleTag = diagnostics
+  storedChoice(true)
+  watchChoice()
+}
+
+/** Stops this document sending to GA4 for good: the tag's own flag, consent update, cookies removed. */
+function stopMeasuring(): void {
+  ;(window as unknown as Record<string, unknown>)[DISABLE_FLAG] = true
+  if (diagnostics) diagnostics.consent = 'denied'
+  if (!diagnostics?.tagLoaded) return
+  gtag?.('consent', 'update', { analytics_storage: 'denied' })
+  clearAnalyticsCookies()
+}
+
+/**
+ * Keeps an open page in step with a choice made in another tab or on app.cloudrent.me. Installed
+ * before gtag.js loads, so on the way to hidden (when the tag sends user_engagement) this runs first.
+ */
+function watchChoice(): void {
+  let last = getAnalyticsChoice()
+  const check = () => {
+    if (!offSeen && consentDenied()) stopMeasuring()
+    const now = getAnalyticsChoice()
+    if (now !== last) {
+      last = now
+      choiceListeners.forEach((listener) => listener())
+    }
+  }
+  window.addEventListener('focus', check)
+  window.addEventListener('pageshow', check)
+  window.addEventListener('pagehide', check)
+  document.addEventListener('visibilitychange', check)
+  const cookieStore = (window as unknown as { cookieStore?: EventTarget }).cookieStore
+  cookieStore?.addEventListener?.('change', check)
+  window.setInterval(check, 1000)
+}
+
+/** For the control on /privacy: called when the choice changes, here or in another tab or site. */
+export function subscribeAnalyticsChoice(listener: () => void): () => void {
+  choiceListeners.add(listener)
+  return () => choiceListeners.delete(listener)
 }
 
 /** Cuts the address bar to the path, approved campaign values and a plain anchor. */
 function cleanAddressBar(): void {
   const { pathname, search, hash } = window.location
-  const clean = wwwCleanRelativeUrl({ pathname, search, hash })
+  const clean = cleanRelativeUrl({ pathname, search, hash })
   if (clean !== `${pathname}${search}${hash}`) window.history.replaceState(window.history.state, '', clean)
 }
 
@@ -229,7 +291,7 @@ export function trackRoute(pathname: string): void {
     return
   }
   if (consentDenied()) {
-    diagnostics.consent = 'denied'
+    stopMeasuring()
     return
   }
   cleanAddressBar()
@@ -248,7 +310,7 @@ export function getAnalyticsChoice(override?: string | null): AnalyticsChoice {
   startAnalytics({ override })
   if (mode === 'off') return 'not_used'
   if (isAnalyticsConsentDenied(browserSignals())) return 'off_by_browser'
-  return storedChoice() === 'denied' ? 'off' : 'on'
+  return storedChoice(false) === 'denied' ? 'off' : 'on'
 }
 
 /** Removes the GA4 cookies (_ga, _ga_<stream>) from this host and the parent domains they can be set on. */
@@ -266,23 +328,22 @@ function clearAnalyticsCookies(): void {
 }
 
 /**
- * The visible opt-out. Off: stores 'denied' here and in the cookie shared with app.cloudrent.me,
+ * The visible opt-out. Off: records 'denied' here and in the cookie shared with app.cloudrent.me,
  * stops the loaded tag, removes the GA4 cookies and reloads, so the page comes back with no tag.
- * On: clears both and reloads.
+ * On: records "on" in the shared cookie, clears the local opt-out and reloads. Turning back on does
+ * nothing while the browser sends Global Privacy Control or Do Not Track.
  */
 export function setAnalyticsOptOut(off: boolean): void {
   if (off) {
     writeStorage(() => localStorage, CONSENT_STORAGE_KEY, 'denied')
-    writeSharedOptOut(true)
-    ;(window as unknown as Record<string, unknown>)[DISABLE_FLAG] = true
+    writeSharedConsent('off')
+    offSeen = true
+    stopMeasuring()
     clearAnalyticsCookies()
   } else {
-    writeSharedOptOut(false)
-    try {
-      localStorage.removeItem(CONSENT_STORAGE_KEY)
-    } catch {
-      // Storage blocked: nothing was stored, so analytics was never off by choice.
-    }
+    if (isAnalyticsConsentDenied(browserSignals())) return
+    writeSharedConsent('on')
+    removeStorage(() => localStorage, CONSENT_STORAGE_KEY)
   }
   leaving = true
   window.location.reload()

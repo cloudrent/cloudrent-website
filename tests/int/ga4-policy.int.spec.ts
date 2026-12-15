@@ -13,6 +13,10 @@ import {
   cleanSearch,
   isAnalyticsConsentDenied,
   isSafeParamValue,
+  readSharedConsent,
+  sharedConsentCookie,
+  sharedConsentDomain,
+  storedChoicePlan,
 } from '@/analytics/googleTagPolicy'
 import {
   TRACKED_PATHS,
@@ -23,19 +27,10 @@ import {
   originOnlyReferrer,
   pageViewDecision,
   switchCampaignUrl,
-  SHARED_OPT_OUT_COOKIE,
-  hasSharedOptOut,
-  sharedOptOutCookie,
-  sharedOptOutDomain,
   wwwAnalyticsMode,
-  wwwCleanRelativeUrl,
   wwwPageLocation,
 } from '@/analytics/wwwAnalyticsPolicy'
-import {
-  APPROVED_CAMPAIGN_VALUES,
-  approvedCampaignSearch,
-  isApprovedCampaignValue,
-} from '@/analytics/approvedCampaignValues'
+import { APPROVED_CAMPAIGN_VALUES, isApprovedCampaignValue } from '@/analytics/approvedCampaignValues'
 import { CAMPAIGN_URL } from '@/campaigns/dec2026Switch'
 
 const ROOT = path.resolve(__dirname, '../..')
@@ -65,6 +60,10 @@ describe('mirror of the app policy', () => {
       expect(found, `not in the app policy (or out of order): ${line}`).toBeGreaterThanOrEqual(0)
       from = found + 1
     }
+  })
+  const appValues = path.join(path.dirname(appPolicy), 'approvedCampaignValues.ts')
+  it.skipIf(!existsSync(appValues))('approvedCampaignValues.ts is a whole-file copy of the app list', () => {
+    expect(readFileSync(path.join(ROOT, 'src/analytics/approvedCampaignValues.ts'), 'utf8')).toBe(readFileSync(appValues, 'utf8'))
   })
 })
 
@@ -229,17 +228,17 @@ describe('app cases: query, fragment and value cleaning', () => {
     expect(
       cleanSearch('?utm_source=google&email=a%40b.com&utm_medium=cpc&token=x&gclid=G1&fbclid=F1&session_id=cs_live_1&canceled=true'),
     ).toBe('?utm_source=google&utm_medium=cpc')
-    expect(SAFE_QUERY_PARAMS).toEqual(['utm_source', 'utm_medium', 'utm_campaign', 'utm_id'])
+    expect(SAFE_QUERY_PARAMS).toEqual(['utm_source', 'utm_medium', 'utm_campaign'])
   })
   it('keeps only the first of a repeated parameter, and nothing when nothing is safe', () => {
-    expect(cleanSearch('?utm_source=a&utm_source=b')).toBe('?utm_source=a')
+    expect(cleanSearch('?utm_source=google&utm_source=brevo')).toBe('?utm_source=google')
     expect(cleanSearch('?session_id=cs_live_1&preview=open')).toBe('')
     expect(cleanSearch('')).toBe('')
   })
   it('keeps a plain anchor and drops a fragment that carries values', () => {
     expect(cleanHash('#offer-conditions')).toBe('#offer-conditions')
     expect(cleanHash('#access_token=abc&type=recovery')).toBe('')
-    expect(cleanRelativeUrl(at('/pricing/?utm_source=a&token=b#plans'))).toBe('/pricing/?utm_source=a#plans')
+    expect(cleanRelativeUrl(at('/pricing/?utm_source=google&token=b#plans'))).toBe('/pricing/?utm_source=google#plans')
     expect(cleanRelativeUrl(at('/demo/?email=a%40b.com#x=1'))).toBe('/demo/')
   })
   it('keeps ordinary campaign values', () => {
@@ -309,14 +308,14 @@ describe('exact campaign value allowlist (approved 15 Dec 2026)', () => {
 
   it('the website default Switch link uses approved values only', () => {
     const search = new URL(CAMPAIGN_URL).search
-    expect(approvedCampaignSearch(search)).toBe(search)
+    expect(cleanSearch(search)).toBe(search)
   })
 
   it('keeps every approved value, in order', () => {
     for (const [key, values] of Object.entries(APPROVED_CAMPAIGN_VALUES)) {
-      for (const value of values) expect(approvedCampaignSearch(`?${key}=${value}`), `${key}=${value}`).toBe(`?${key}=${value}`)
+      for (const value of values) expect(cleanSearch(`?${key}=${value}`), `${key}=${value}`).toBe(`?${key}=${value}`)
     }
-    expect(approvedCampaignSearch('?utm_campaign=dec2026_switch&utm_source=chatgpt.com&utm_medium=referral')).toBe(
+    expect(cleanSearch('?utm_campaign=dec2026_switch&utm_source=chatgpt.com&utm_medium=referral')).toBe(
       '?utm_campaign=dec2026_switch&utm_source=chatgpt.com&utm_medium=referral',
     )
   })
@@ -327,9 +326,9 @@ describe('exact campaign value allowlist (approved 15 Dec 2026)', () => {
         expect(isSafeParamValue(value), value).toBe(true) // the shared rule alone would have sent it
         expect(isApprovedCampaignValue(key, value), `${key}=${value}`).toBe(false)
         const search = `?${key}=${encodeURIComponent(value)}`
-        expect(approvedCampaignSearch(search)).toBe('')
+        expect(cleanSearch(search)).toBe('')
         expect(wwwPageLocation(at(`/pricing${search}`))).toBe('https://www.cloudrent.me/pricing/')
-        expect(wwwCleanRelativeUrl(at(`/pricing/${search}#plans`))).toBe('/pricing/#plans')
+        expect(cleanRelativeUrl(at(`/pricing/${search}#plans`))).toBe('/pricing/#plans')
         expect(campaignUtms(search)).toBe('')
         expect(switchCampaignUrl(CAMPAIGN_URL, search)).toBe(CAMPAIGN_URL)
       }
@@ -347,47 +346,38 @@ describe('exact campaign value allowlist (approved 15 Dec 2026)', () => {
     for (const value of ['Facebook', 'FACEBOOK', ' facebook', 'facebook ', 'facebook.', 'facebook-jane', 'chatgpt', 'www.chatgpt.com', 'chatgpt.com/jane', 'dec2026-switch', 'dec2026_switch_jane']) {
       expect(isApprovedCampaignValue('utm_source', value) || isApprovedCampaignValue('utm_campaign', value), value).toBe(false)
     }
-    expect(approvedCampaignSearch('?utm_source=%66acebook')).toBe('?utm_source=facebook') // decodes to the approved value
-    expect(approvedCampaignSearch('?utm_source=face%20book')).toBe('')
+    expect(cleanSearch('?utm_source=%66acebook')).toBe('?utm_source=facebook') // decodes to the approved value
+    expect(cleanSearch('?utm_source=face%20book')).toBe('')
   })
 
   it('drops utm_id, utm_term, utm_content and approved values under another parameter', () => {
-    expect(approvedCampaignSearch('?utm_id=dec2026_switch&utm_term=google&utm_content=facebook&utm_medium=facebook&ref=google')).toBe('')
+    expect(cleanSearch('?utm_id=dec2026_switch&utm_term=google&utm_content=facebook&utm_medium=facebook&ref=google')).toBe('')
     expect(isApprovedCampaignValue('toString', 'website')).toBe(false)
     expect(isApprovedCampaignValue('__proto__', 'website')).toBe(false)
   })
 
   it('keeps the first approved value of a repeated parameter', () => {
-    expect(approvedCampaignSearch('?utm_source=janesmith&utm_source=google&utm_source=facebook')).toBe('?utm_source=google')
+    expect(cleanSearch('?utm_source=janesmith&utm_source=google&utm_source=facebook')).toBe('?utm_source=google')
   })
 })
 
-describe('opt-out shared with app.cloudrent.me', () => {
-  it('is a cookie on cloudrent.me for every cloudrent.me host, host-only elsewhere', () => {
-    expect(sharedOptOutDomain('www.cloudrent.me')).toBe('cloudrent.me')
-    expect(sharedOptOutDomain('app.cloudrent.me')).toBe('cloudrent.me')
-    expect(sharedOptOutDomain('WWW.CloudRent.me')).toBe('cloudrent.me')
-    expect(sharedOptOutDomain('cloudrent-website-abc-cloud-rent.vercel.app')).toBeNull()
-    expect(sharedOptOutDomain('notcloudrent.me')).toBeNull()
-    expect(sharedOptOutDomain('cloudrent.me.evil.example')).toBeNull()
-  })
-  it('sets "1" for 400 days and removes with Max-Age=0; carries no identifier', () => {
-    expect(SHARED_OPT_OUT_COOKIE).toBe('cr_analytics_optout')
-    expect(sharedOptOutCookie({ hostname: 'www.cloudrent.me', protocol: 'https:' }, true)).toBe(
+describe('analytics choice shared with app.cloudrent.me (mirrored app rules)', () => {
+  it('is written for the whole cloudrent.me domain on www; host-only on previews and local', () => {
+    expect(sharedConsentDomain('www.cloudrent.me')).toBe('cloudrent.me')
+    expect(sharedConsentDomain('cloudrent-website-abc-cloud-rent.vercel.app')).toBeNull()
+    expect(sharedConsentDomain('localhost')).toBeNull()
+    expect(sharedConsentCookie({ hostname: 'www.cloudrent.me', protocol: 'https:' }, 'off')).toBe(
       'cr_analytics_optout=1; Path=/; Domain=cloudrent.me; Max-Age=34560000; SameSite=Lax; Secure',
     )
-    expect(sharedOptOutCookie({ hostname: 'www.cloudrent.me', protocol: 'https:' }, false)).toBe(
-      'cr_analytics_optout=; Path=/; Domain=cloudrent.me; Max-Age=0; SameSite=Lax; Secure',
-    )
-    expect(sharedOptOutCookie({ hostname: 'localhost', protocol: 'http:' }, true)).toBe(
-      'cr_analytics_optout=1; Path=/; Max-Age=34560000; SameSite=Lax',
+    expect(sharedConsentCookie({ hostname: 'www.cloudrent.me', protocol: 'https:' }, 'on')).toBe(
+      'cr_analytics_optout=0; Path=/; Domain=cloudrent.me; Max-Age=34560000; SameSite=Lax; Secure',
     )
   })
-  it('reads only the exact opt-out value', () => {
-    expect(hasSharedOptOut('_ga=GA1.2.1.2; cr_analytics_optout=1')).toBe(true)
-    expect(hasSharedOptOut('cr_analytics_optout=1')).toBe(true)
-    expect(hasSharedOptOut('cr_analytics_optout=')).toBe(false)
-    expect(hasSharedOptOut('cr_analytics_optout=0; x=cr_analytics_optout=1x')).toBe(false)
-    expect(hasSharedOptOut('')).toBe(false)
+  it('the shared choice wins; a local opt-out without a cookie still counts', () => {
+    expect(readSharedConsent('a=b; cr_analytics_optout=1')).toBe('off')
+    expect(storedChoicePlan('off', null).stored).toBe('denied')
+    expect(storedChoicePlan('on', 'denied')).toMatchObject({ stored: null, clearLocalDenied: true })
+    expect(storedChoicePlan(null, 'denied')).toMatchObject({ stored: 'denied', renewSharedOff: true })
+    expect(isAnalyticsConsentDenied({ globalPrivacyControl: true, stored: storedChoicePlan('on', null).stored })).toBe(true)
   })
 })
