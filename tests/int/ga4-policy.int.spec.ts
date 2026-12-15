@@ -24,8 +24,14 @@ import {
   pageViewDecision,
   switchCampaignUrl,
   wwwAnalyticsMode,
+  wwwCleanRelativeUrl,
   wwwPageLocation,
 } from '@/analytics/wwwAnalyticsPolicy'
+import {
+  APPROVED_CAMPAIGN_VALUES,
+  approvedCampaignSearch,
+  isApprovedCampaignValue,
+} from '@/analytics/approvedCampaignValues'
 import { CAMPAIGN_URL } from '@/campaigns/dec2026Switch'
 
 const ROOT = path.resolve(__dirname, '../..')
@@ -277,5 +283,77 @@ describe('Switch link keeps approved campaign UTMs', () => {
     expect(switchCampaignUrl(CAMPAIGN_URL, '?utm_source=facebook&email=a%40b.com')).toBe(CAMPAIGN_URL)
     expect(switchCampaignUrl(CAMPAIGN_URL, '?utm_source=facebook#x')).toBe(CAMPAIGN_URL)
     expect(switchCampaignUrl(CAMPAIGN_URL, 'https://evil.example/?utm_source=a')).toBe(CAMPAIGN_URL)
+  })
+})
+
+describe('exact campaign value allowlist (approved 15 Dec 2026)', () => {
+  // Values the app's format rule lets through (tasks/www-ga4-restore.md, UTM values). None may reach GA4 from www.
+  const PROBLEM_VALUES = [
+    'jane.smith.gmail.com', 'janesmith', 'jane_smith', 'jsmith1975', 'a1b2c3d4e5f6g7h', 'deadbeefcafebabe',
+    'abcdefghijklmnopqrstuvwxyz', 'cs_live_a1b2c3', '12-smith-st-brisbane', 'qld-4000',
+  ]
+
+  it('is exactly the approved list, with no utm_id', () => {
+    expect(APPROVED_CAMPAIGN_VALUES).toEqual({
+      utm_source: ['website', 'brevo', 'linkedin', 'facebook', 'instagram', 'google', 'youtube', 'chatgpt.com'],
+      utm_medium: ['referral', 'email', 'social', 'organic', 'paid_social', 'cpc'],
+      utm_campaign: ['dec2026_switch'],
+    })
+    expect(Object.isFrozen(APPROVED_CAMPAIGN_VALUES)).toBe(true)
+    for (const values of Object.values(APPROVED_CAMPAIGN_VALUES)) expect(Object.isFrozen(values)).toBe(true)
+  })
+
+  it('the website default Switch link uses approved values only', () => {
+    const search = new URL(CAMPAIGN_URL).search
+    expect(approvedCampaignSearch(search)).toBe(search)
+  })
+
+  it('keeps every approved value, in order', () => {
+    for (const [key, values] of Object.entries(APPROVED_CAMPAIGN_VALUES)) {
+      for (const value of values) expect(approvedCampaignSearch(`?${key}=${value}`), `${key}=${value}`).toBe(`?${key}=${value}`)
+    }
+    expect(approvedCampaignSearch('?utm_campaign=dec2026_switch&utm_source=chatgpt.com&utm_medium=referral')).toBe(
+      '?utm_campaign=dec2026_switch&utm_source=chatgpt.com&utm_medium=referral',
+    )
+  })
+
+  it('drops the problem values the format rule passes, from every parameter and every output', () => {
+    for (const value of PROBLEM_VALUES) {
+      for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
+        expect(isSafeParamValue(value), value).toBe(true) // the shared rule alone would have sent it
+        expect(isApprovedCampaignValue(key, value), `${key}=${value}`).toBe(false)
+        const search = `?${key}=${encodeURIComponent(value)}`
+        expect(approvedCampaignSearch(search)).toBe('')
+        expect(wwwPageLocation(at(`/pricing${search}`))).toBe('https://www.cloudrent.me/pricing/')
+        expect(wwwCleanRelativeUrl(at(`/pricing/${search}#plans`))).toBe('/pricing/#plans')
+        expect(campaignUtms(search)).toBe('')
+        expect(switchCampaignUrl(CAMPAIGN_URL, search)).toBe(CAMPAIGN_URL)
+      }
+    }
+  })
+
+  it('drops an unknown value and keeps the approved ones beside it', () => {
+    expect(wwwPageLocation(at('/?utm_source=facebook&utm_medium=janesmith&utm_campaign=dec2026_switch'))).toBe(
+      'https://www.cloudrent.me/?utm_source=facebook&utm_campaign=dec2026_switch',
+    )
+    expect(campaignUtms('?utm_source=jsmith1975&utm_medium=email&utm_campaign=dec2026_switch')).toBe('')
+  })
+
+  it('is exact: no other case, spacing, prefix, suffix or encoding trick', () => {
+    for (const value of ['Facebook', 'FACEBOOK', ' facebook', 'facebook ', 'facebook.', 'facebook-jane', 'chatgpt', 'www.chatgpt.com', 'chatgpt.com/jane', 'dec2026-switch', 'dec2026_switch_jane']) {
+      expect(isApprovedCampaignValue('utm_source', value) || isApprovedCampaignValue('utm_campaign', value), value).toBe(false)
+    }
+    expect(approvedCampaignSearch('?utm_source=%66acebook')).toBe('?utm_source=facebook') // decodes to the approved value
+    expect(approvedCampaignSearch('?utm_source=face%20book')).toBe('')
+  })
+
+  it('drops utm_id, utm_term, utm_content and approved values under another parameter', () => {
+    expect(approvedCampaignSearch('?utm_id=dec2026_switch&utm_term=google&utm_content=facebook&utm_medium=facebook&ref=google')).toBe('')
+    expect(isApprovedCampaignValue('toString', 'website')).toBe(false)
+    expect(isApprovedCampaignValue('__proto__', 'website')).toBe(false)
+  })
+
+  it('keeps the first approved value of a repeated parameter', () => {
+    expect(approvedCampaignSearch('?utm_source=janesmith&utm_source=google&utm_source=facebook')).toBe('?utm_source=google')
   })
 })

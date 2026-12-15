@@ -8,7 +8,7 @@
  *
  * - The tag loads the first time a document shows an allowlisted page, with consent not denied
  *   (Global Privacy Control, Do Not Track, or the visitor's stored opt-out).
- * - Before it loads: the address bar is cut to approved campaign parameters and a plain anchor,
+ * - Before it loads: the address bar is cut to approved campaign values and a plain anchor,
  *   advertising storage, user data and personalisation are denied, Google signals and ad
  *   personalisation are off, and automatic page views are off.
  * - Each page visit sends exactly one page_view with a clean page_location, an origin-only
@@ -21,7 +21,6 @@ import {
   CONSENT_STORAGE_KEY,
   GA4_MEASUREMENT_ID,
   cleanHash,
-  cleanRelativeUrl,
   isAnalyticsConsentDenied,
   normalisePath,
   type AnalyticsMode,
@@ -34,6 +33,7 @@ import {
   pageViewDecision,
   switchCampaignUrl,
   wwwAnalyticsMode,
+  wwwCleanRelativeUrl,
   wwwPageLocation,
 } from './wwwAnalyticsPolicy'
 
@@ -113,10 +113,10 @@ export function startAnalytics(options: { override?: string | null } = {}): void
   if (mode !== 'off') window.__crGoogleTag = diagnostics
 }
 
-/** Cuts the address bar to the path, approved campaign parameters and a plain anchor. */
+/** Cuts the address bar to the path, approved campaign values and a plain anchor. */
 function cleanAddressBar(): void {
   const { pathname, search, hash } = window.location
-  const clean = cleanRelativeUrl({ pathname, search, hash })
+  const clean = wwwCleanRelativeUrl({ pathname, search, hash })
   if (clean !== `${pathname}${search}${hash}`) window.history.replaceState(window.history.state, '', clean)
 }
 

@@ -77,6 +77,20 @@ test('home page from a campaign: one page view, clean location, Switch links kee
   for (const href of switchLinks) expect(href).toBe(`https://app.cloudrent.me/switch${CAMPAIGN}`)
 })
 
+test('unknown campaign values are dropped before GA4 and from the Switch links', async ({ page }) => {
+  await open(page, '/?utm_source=jane.smith.gmail.com&utm_medium=email&utm_campaign=dec2026_switch&utm_id=jsmith1975', REFERRER)
+  const views = await waitForPageViews(rec, 1)
+  await quietPeriod()
+  expect(pageViews(rec)).toHaveLength(1)
+  expect(views[0].params.dl).toBe(`${WWW}/?utm_medium=email&utm_campaign=dec2026_switch`)
+  for (const hit of rec.hits) expect(hit.raw).not.toMatch(/jane|smith|jsmith1975|utm_id/)
+  const switchLinks = await page.locator('a[href^="https://app.cloudrent.me/switch"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
+  expect(switchLinks.length).toBeGreaterThan(0)
+  for (const href of switchLinks) {
+    expect(href).toBe('https://app.cloudrent.me/switch?utm_source=website&utm_medium=referral&utm_campaign=dec2026_switch')
+  }
+})
+
 test('a visitor without a campaign gets the website referral Switch link', async ({ page }) => {
   await open(page, '/', 'https://www.google.com/')
   await page.locator('header a[href^="/pricing"]').first().click()
@@ -156,6 +170,9 @@ test('Global Privacy Control: nothing loads and nothing is sent', async ({ page 
 test('the privacy page shows the analytics choice', async ({ page }) => {
   await open(page, '/privacy/')
   await expect(page.getByTestId('analytics-choice')).toContainText('Analytics is on in this browser.')
+  for (const text of ['standard browser and device information', 'IP address', '_ga and _ga_YRDCN8VZB6', 'up to two years']) {
+    await expect(page.getByTestId('analytics-choice')).toContainText(text)
+  }
   await expect(page.getByRole('button', { name: 'Turn off analytics' })).toBeVisible()
 })
 

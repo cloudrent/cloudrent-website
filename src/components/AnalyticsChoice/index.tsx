@@ -25,10 +25,20 @@ export function AnalyticsChoice() {
     <div data-testid="analytics-choice">
       <p>
         We use Google Analytics to count visits to the public pages of this website. It records the
-        page, the address of the website you came from (not the page) and approved campaign tags. It
-        does not collect names, email addresses or anything you type, and Google advertising features
-        are off. Analytics is off when your browser sends a Global Privacy Control or Do Not Track
-        signal.
+        page, the address of the website you came from (not the page) and approved campaign tags.
+        Like any website request, it also receives standard browser and device information, such as
+        browser type, operating system, language and IP address. Google uses the IP address to
+        estimate your approximate location and states that Google Analytics does not log or store IP
+        addresses. Google may process this information outside Australia.
+      </p>
+      <p>
+        Google Analytics sets two cookies on cloudrent.me, _ga and _ga_YRDCN8VZB6. They hold a random
+        identifier that tells repeat visits apart and last up to two years. Analytics does not collect
+        names, email addresses or anything you type, and Google advertising features are off.
+      </p>
+      <p>
+        Analytics is off when your browser sends a Global Privacy Control or Do Not Track signal. If
+        you turn analytics off below, it stops in this browser and its cookies are removed.
       </p>
       {choice && <p aria-live="polite">{STATUS[choice]}</p>}
       {(choice === 'on' || choice === 'off') && (

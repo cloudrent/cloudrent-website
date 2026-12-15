@@ -19,14 +19,17 @@ Approved by Ron on 2026-12-15 (Option A, 12 requirements). Nothing goes to produ
 - [x] `BookingWidget`: stop putting the visitor's email and company into the legacy data layer push.
 - [x] Tests: unit (policy), browser network harness (real gtag.js, collection endpoints blocked), preview integration (Ron runs, Vercel bypass secret).
 - [x] tsc against main (0 before, 0 after), push.
+- [x] Exact UTM value allowlist (Ron, 15 Dec 2026): `src/analytics/approvedCampaignValues.ts`, used for page_location, the address bar and the Switch link. utm_id omitted.
+- [x] Privacy policy: browser and device information, IP address, the two analytics cookies, removal on opt-out; 2.2 cookies line points to Analytics choices; Last updated December 2026.
+- [x] App recommendation (separate, app unchanged): tasks/www-ga4-restore/app-utm-allowlist-recommendation.md.
 - [ ] Vercel preview built and reviewed (Ron).
-- [ ] Preview integration test run with the bypass secret (Ron).
+- [ ] Preview integration test run with the bypass secret (Ron): 20 tests.
 - [ ] Production deploy (Ron's approval).
 
 ## Results (2026-12-15)
 - `npx tsc --noEmit 2>&1 | grep -c "error TS"`: 0 on 916b26c, 0 on this branch (tests included).
-- Unit: `vitest run tests/int/ga4-policy.int.spec.ts tests/int/dec2026-switch.int.spec.ts`: 33 passed. The mirror check ran against cloudrent-pro f471e5a8.
-- Browser network test: `playwright test --config=playwright.ga4.config.ts`: 21 passed (plus sitemap 1 passed), 19 preview tests skipped (need PREVIEW_URL and the bypass secret). Output: tasks/www-ga4-restore/runtime-network-test.txt.
+- Unit: `vitest run tests/int/ga4-policy.int.spec.ts tests/int/dec2026-switch.int.spec.ts`: 41 passed (after the allowlist). The mirror check ran against cloudrent-pro f471e5a8.
+- Browser network test: `playwright test --config=playwright.ga4.config.ts`: 23 runtime and 1 sitemap passed (after the allowlist), 20 preview tests skipped (need PREVIEW_URL and the bypass secret). Output: tasks/www-ga4-restore/runtime-network-test.txt.
 
 ## Findings for Ron
 - gtag.js sends each GA4 hit to www.google-analytics.com/g/collect (or region1 variants) and a copy to www.google.com/g/collect. One early test run blocked only google-analytics.com; see "Test page views to exclude" below. Every later run blocks all of them.
@@ -64,9 +67,15 @@ Output: tasks/www-ga4-restore/network-audit.txt (tests/ga4/audit.ga4.spec.ts). R
 - Website runtime: page_view and user_engagement go to www.google-analytics.com/g/collect and www.google.com/g/collect. No cookies attached to either (a probe cookie on .google.com was not sent).
 - Automatic parameters: v, tid, gtm, _p, gcs=G101, gcd, npa=1, dma, dma_cps, _eu (feature bitmask, constant AAAAAAQ), _geo, _rdi, are, cid (random client id from the _ga cookie), frm, ngs=1 (no Google signals), pscdl=denied, rcb, ul (browser language), _s, tag_exp, dl, dr, dt, sid, sct, seg, _tu, en, _fv, _ss, _nsi, _ee, _et, tfd. None carries a name, email, phone, typed text or a user id. The browser also sends its normal user-agent headers and the visitor's IP address with every request.
 - App (production, unchanged): /switch reached from the website link reports dl=https://app.cloudrent.me/switch?utm_source=website&utm_medium=referral&utm_campaign=dec2026_switch and dr=https://www.cloudrent.me/. /switch/terms is measured. /, /login, /register and /try make no tag or collection requests. /switch with Global Privacy Control makes none.
-- App finding (not analytics, not changed): /switch and /register load Google reCAPTCHA from www.google.com, and those requests carry the visitor's google.com cookies.
+- App finding (not analytics, not changed): /switch and /register load Google reCAPTCHA from www.google.com, and those requests carry the visitor's google.com cookies. Kept unchanged on Ron's instruction; see "Separate privacy review item: reCAPTCHA".
+
+## Separate privacy review item: reCAPTCHA (app, open)
+- Where: app.cloudrent.me /switch and /register load Google reCAPTCHA from www.google.com.
+- What: those requests carry the visitor's own google.com cookies (seen in the read-only audit, 15 Dec 2026), so Google can link the visit to a signed-in Google account. Not analytics, and not covered by the analytics opt-out or Global Privacy Control.
+- Status: unchanged on Ron's instruction. To review separately: disclosure in the app's privacy policy, and options (reCAPTCHA Enterprise, loading it only on submit, or another bot check).
 
 ## UTM values (item 6)
+Superseded on 15 Dec 2026: Ron approved an exact allowlist (see the report below). Original finding:
 The shared rule (isSafeParamValue) blocks @, spaces, capitals, phone numbers and long or mixed tokens. It cannot block
 email-like text without @ (jane.smith.gmail.com), names (janesmith, jsmith1975), short tokens (a1b2c3d4e5f6g7h,
 cs_live_a1b2c3) or addresses (12-smith-st-brisbane). Only an exact list of approved values can. Decision for Ron.
@@ -74,8 +83,7 @@ cs_live_a1b2c3) or addresses (12-smith-st-brisbane). Only an exact list of appro
 ## Sitemap check (item 5)
 tests/ga4/sitemap.ga4.spec.ts: production sitemap 83 pages, 80 measured, 3 deliberately not (/search, /links, /dollar-offer), none missing.
 
-<!-- REPORT START -->
-## Report: pre-production items 1 to 8 (2026-12-15)
+## Report: pre-production items 1 to 8 (2026-12-15, earlier)
 Branch `feat/www-ga4-restore` at `369548f`, pushed. Preview built: https://cloudrent-website-htnj6yh3e-cloud-rent.vercel.app. Production still on 916b26c. App unchanged. No legacy GTM events restored.
 
 Checks: tsc 0 errors (main 0). Vitest 33 passed. Playwright runtime 21 passed, sitemap 1 passed, 19 preview tests skipped (need the bypass secret).
@@ -97,4 +105,77 @@ Checks: tsc 0 errors (main 0). Vitest 33 passed. Playwright runtime 21 passed, s
 8. Automatic parameters: all captured; none carries a name, email, phone, typed text, user id or user-provided data. No cookies on collection requests. IP address and user-agent go with every request.
 
 Decisions for Ron: approve the privacy wording; choose an exact UTM allowlist (with values) or keep the shared format rule; run the preview tests.
+
+<!-- REPORT START -->
+## Report: final changes before production (2026-12-15)
+Branch `feat/www-ga4-restore`, worktree `~/worktrees-website/www-ga4-restore`. Production still on 916b26c. The CloudRent app is unchanged. No legacy GTM events restored. reCAPTCHA unchanged.
+
+### 1. Exact UTM value allowlist
+- Central file `src/analytics/approvedCampaignValues.ts`: `APPROVED_CAMPAIGN_VALUES` (frozen), `isApprovedCampaignValue`, `approvedCampaignSearch`.
+  - utm_source: website, brevo, linkedin, facebook, instagram, google, youtube, chatgpt.com
+  - utm_medium: referral, email, social, organic, paid_social, cpc
+  - utm_campaign: dec2026_switch
+  - utm_id: not listed, so always dropped. utm_term and utm_content were never kept.
+- Exact match: another case, spacing, prefix or suffix is dropped. Each unknown value is dropped on its own; approved values beside it stay.
+- Applied before anything reaches Google, in `src/analytics/wwwAnalyticsPolicy.ts`:
+  - `wwwPageLocation` (GA4 page_location)
+  - new `wwwCleanRelativeUrl`, used by `cleanAddressBar` in `src/analytics/googleAnalytics.ts`, so an unknown value is gone from the address bar before gtag.js loads
+  - `campaignUtms` and `switchCampaignUrl` (the Switch link; a campaign arrival needs an approved utm_source).
+- The shared mirror `googleTagPolicy.ts` is untouched, so the parity test with the app still holds.
+
+### 2. Regression tests
+- `tests/int/ga4-policy.int.spec.ts`, "exact campaign value allowlist": the problem values from the earlier report (jane.smith.gmail.com, janesmith, jane_smith, jsmith1975, a1b2c3d4e5f6g7h, deadbeefcafebabe, a 26-letter string, cs_live_a1b2c3, 12-smith-st-brisbane, qld-4000). Each one passes the shared format rule and is dropped from page_location, the address bar, the stored campaign and the Switch link, under every UTM parameter. Also: the list is exactly as approved, the default Switch link is approved, exactness (Facebook, chatgpt, www.chatgpt.com, dec2026-switch...), utm_id dropped, prototype keys refused.
+- `tests/ga4/runtime.ga4.spec.ts`: real gtag.js with jane.smith.gmail.com, jsmith1975, Facebook, 12-smith-st-brisbane and cs_live_a1b2c3 in the URL. None appears in any GA4 request or the address bar, and the Switch link stays the default.
+- `tests/ga4/runtime.ga4.spec.ts`: cookies are exactly `_ga` and `_ga_YRDCN8VZB6`, on .cloudrent.me, at most two years. Chromium caps them at 400 days.
+- `tests/ga4/preview.ga4.spec.ts` (Ron, with the bypass secret): unknown values dropped on the real build, and the privacy page shows the new disclosures. The preview suite is now 20 tests.
+
+### 3. Privacy policy (src/app/(frontend)/privacy/page.tsx, src/components/AnalyticsChoice/index.tsx)
+- "Last updated: December 2026".
+- 2.2 Cookies: "We use cookies and similar technologies to maintain sessions and improve user experience. On this website, Google Analytics also uses cookies to count visits (see Analytics choices)." with a link to the section. 2.2 already lists "Device Information: Browser type, operating system, device identifiers, and IP address."
+- Section 8 unchanged: "Google Analytics: Visit statistics for this website (see Analytics choices below)".
+- Analytics choices:
+  > We use Google Analytics to count visits to the public pages of this website. It records the page, the address of the website you came from (not the page) and approved campaign tags. Like any website request, it also receives standard browser and device information, such as browser type, operating system, language and IP address. Google uses the IP address to estimate your approximate location and states that Google Analytics does not log or store IP addresses. Google may process this information outside Australia.
+  >
+  > Google Analytics sets two cookies on cloudrent.me, _ga and _ga_YRDCN8VZB6. They hold a random identifier that tells repeat visits apart and last up to two years. Analytics does not collect names, email addresses or anything you type, and Google advertising features are off.
+  >
+  > Analytics is off when your browser sends a Global Privacy Control or Do Not Track signal. If you turn analytics off below, it stops in this browser and its cookies are removed.
+- Status lines and buttons unchanged.
+
+Review of the disclosures:
+- **Cookies:** before this change the policy said cookies "maintain sessions and improve user experience" and did not name analytics cookies. Both are now covered. Names, domain and lifetime were measured in the browser test.
+- **IP address:** it was listed only under device information. The analytics section now says what Google does with it.
+  - "Does not log or store IP addresses" is Google's own published statement about GA4, not something we can test. Please confirm you are comfortable relying on it.
+  - "Outside Australia" is there for APP 8 cross-border disclosure.
+- **Cookie domain:** the cookies are set on .cloudrent.me, so app.cloudrent.me can read them as well. The app's /switch tag uses the same stream, which links a website visit with the /switch visit that follows. The website text does not mention this. You may want the app's privacy notice to say so.
+- **Optional:** cookie lifetime could be shortened with the gtag `cookie_expires` setting, for example to 13 months. Not done.
+
+### 4. Test page views to exclude from campaign reporting
+Recorded in "Test page views to exclude from campaign reporting (item 7)" above.
+- **Where and when:** property 524752666, G-YRDCN8VZB6, 2026-12-15 14:06:51 to about 14:09:40 AEST (04:06:51 to 04:09:40 UTC). Eight page views, sent to www.google.com/g/collect only.
+- **Campaign row:** one facebook / paid_social / dec2026_switch session.
+- **The rest:** one news.test referral session (4 page views) and three direct page views.
+- **How to identify them:** title starting "Harness", referrer news.test, or that facebook session in the window.
+
+### 5. reCAPTCHA
+This is recorded as a separate open privacy review item ("Separate privacy review item: reCAPTCHA", above). It is unchanged.
+
+### 6. App recommendation (separate, app unchanged)
+`tasks/www-ga4-restore/app-utm-allowlist-recommendation.md`:
+- Use the same exact list in the app's `shared/analytics/googleTagPolicy.ts` `cleanSearch`, which feeds page_location and the address bar. Keep the format rule as a second check and drop utm_id.
+- Leave the CRM first-party attribution (`getFirstPartySearch`) alone.
+- Add the same regression cases.
+- Mirror the list to the website so there is one source of truth.
+- Schedule it after the website deployment. It falls under the V1 freeze, so it needs the hotfix lane or a recorded exception.
+
+### Checks (raw)
+- `npx tsc --noEmit 2>&1 | grep -c "error TS"`: 0 (main 0).
+- `npx vitest run tests/int/ga4-policy.int.spec.ts tests/int/dec2026-switch.int.spec.ts`: "Tests  41 passed (41)".
+- `npx playwright test --config=playwright.ga4.config.ts tests/ga4/runtime.ga4.spec.ts tests/ga4/sitemap.ga4.spec.ts tests/ga4/preview.ga4.spec.ts`: "20 skipped, 24 passed (2.8m)". Every collection endpoint was blocked. Output is in tasks/www-ga4-restore/runtime-network-test.txt. Sitemap: 83 pages, 80 measured, 3 deliberately not, none missing.
+- eslint on the changed files: clean.
+
+### Next
+1. Ron runs the 20 preview tests on the new preview with the bypass secret.
+2. Ron approves the final privacy wording.
+3. I prepare the branch for merge.
+4. Ron approves production and deploys.
 <!-- REPORT END -->

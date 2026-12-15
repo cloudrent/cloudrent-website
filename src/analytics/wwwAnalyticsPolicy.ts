@@ -8,12 +8,14 @@
  *   in the page, nothing loads or sends. Everywhere else (localhost, other hosts) it is off.
  * - Only routes on the allowlist below are measured. An unknown route, a new CMS page, search, the
  *   CMS admin, preview, API and embedded routes are never measured.
- * - page_location: origin, path and approved campaign parameters only. Never a fragment.
+ * - page_location: origin, path and approved campaign values only (approvedCampaignValues.ts, exact
+ *   match). Never a fragment.
  * - page_referrer: the referring site's origin only.
  *
  * No Google Ads, GTM or Clarity. Approved 15 December 2026 (tasks/www-ga4-restore.md).
  */
-import { cleanSearch, normalisePath, type AnalyticsMode } from './googleTagPolicy'
+import { approvedCampaignSearch } from './approvedCampaignValues'
+import { cleanHash, normalisePath, type AnalyticsMode } from './googleTagPolicy'
 
 /** The only host that sends to Google. */
 export const WWW_LIVE_HOST = 'www.cloudrent.me'
@@ -116,9 +118,18 @@ export function canonicalPath(pathname: string): string {
   return path === '/' ? '/' : `${path}/`
 }
 
-/** page_location for GA4: origin, canonical path, approved campaign parameters. Never a fragment. */
+/** page_location for GA4: origin, canonical path, approved campaign values. Never a fragment. */
 export function wwwPageLocation(url: { origin: string; pathname: string; search: string }): string {
-  return `${url.origin}${canonicalPath(url.pathname)}${cleanSearch(url.search)}`
+  return `${url.origin}${canonicalPath(url.pathname)}${approvedCampaignSearch(url.search)}`
+}
+
+/**
+ * What a measured page may show in its address bar before the tag loads: same path, approved
+ * campaign values, a plain anchor. Stricter than the app's cleanRelativeUrl, whose value rule is a
+ * format check: here an unknown value never stays where the tag could read it.
+ */
+export function wwwCleanRelativeUrl(url: { pathname: string; search: string; hash: string }): string {
+  return `${url.pathname}${approvedCampaignSearch(url.search)}${cleanHash(url.hash)}`
 }
 
 /** The referrer GA4 may report: the referring site's origin only, or '' when there is none. */
@@ -150,11 +161,11 @@ export function pageViewDecision(previousPath: string | null, pathname: string):
 export const CAMPAIGN_UTM_STORAGE_KEY = 'cr-campaign-utms'
 
 /**
- * The approved campaign parameters in a URL's query, ready to store, or '' when it carries none.
- * Only a set with a utm_source counts as a campaign arrival.
+ * The approved campaign values in a URL's query, ready to store, or '' when it carries none.
+ * Only a set with an approved utm_source counts as a campaign arrival.
  */
 export function campaignUtms(search: string): string {
-  const clean = cleanSearch(search)
+  const clean = approvedCampaignSearch(search)
   return new URLSearchParams(clean).has('utm_source') ? clean : ''
 }
 

@@ -48,7 +48,7 @@ export async function serveSite(context: BrowserContext): Promise<void> {
       const url = new URL(route.request().url())
       if (url.pathname.startsWith('/__ga4/')) {
         const name = url.pathname.slice('/__ga4/'.length)
-        if (!['googleAnalytics', 'googleTagPolicy', 'wwwAnalyticsPolicy'].includes(name)) return route.fulfill({ status: 404 })
+        if (!['approvedCampaignValues', 'googleAnalytics', 'googleTagPolicy', 'wwwAnalyticsPolicy'].includes(name)) return route.fulfill({ status: 404 })
         return route.fulfill({ contentType: 'text/javascript', body: moduleSource(name) })
       }
       return route.fulfill({ contentType: 'text/html', body: harness(url.pathname) })

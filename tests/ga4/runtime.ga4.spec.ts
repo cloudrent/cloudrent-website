@@ -203,3 +203,39 @@ test('Switch link: keeps the approved campaign UTMs across pages, and is the fix
   )
   expect(plain).toBe(CAMPAIGN_URL)
 })
+
+test('unknown campaign values never reach GA4, the address bar or the Switch link', async ({ page, context }) => {
+  // Values the app's format rule would pass. Exact allowlist: approvedCampaignValues.ts.
+  await open(page, `${WWW}/?utm_source=jane.smith.gmail.com&utm_medium=email&utm_campaign=dec2026_switch&utm_id=jsmith1975`, REFERRER)
+  const views = await waitForPageViews(rec, 1)
+  await quietPeriod()
+  expect(pageViews(rec)).toHaveLength(1)
+  expect(views[0].params.dl).toBe(`${WWW}/?utm_medium=email&utm_campaign=dec2026_switch`)
+  expect(page.url()).toBe(`${WWW}/?utm_medium=email&utm_campaign=dec2026_switch`)
+  for (const hit of rec.hits) expect(hit.raw).not.toMatch(/jane|smith|jsmith1975|utm_id/)
+  const href = await page.evaluate(
+    (u) => (window as unknown as { __ga: { getSwitchCampaignUrl: (u: string) => string } }).__ga.getSwitchCampaignUrl(u),
+    CAMPAIGN_URL,
+  )
+  expect(href).toBe(CAMPAIGN_URL) // no approved utm_source, so not a campaign arrival
+
+  const other = await context.newPage()
+  await open(other, `${WWW}/pricing/?utm_source=Facebook&utm_medium=12-smith-st-brisbane&utm_campaign=cs_live_a1b2c3`)
+  await waitForPageViews(rec, 2)
+  await quietPeriod()
+  expect(pageViews(rec)[1].params.dl).toBe(`${WWW}/pricing/`)
+  for (const hit of rec.hits) expect(hit.raw).not.toMatch(/Facebook|smith|brisbane|cs_live/)
+})
+
+test('cookies match the privacy policy: _ga and _ga_YRDCN8VZB6 only, first-party, at most two years', async ({ page, context }) => {
+  await open(page, `${WWW}/`)
+  await waitForPageViews(rec, 1)
+  const now = Date.now() / 1000
+  const cookies = await context.cookies()
+  console.log('analytics cookies:', cookies.map((c) => `${c.name} ${c.domain} ${Math.round((c.expires - now) / 86400)}d`).join(', '))
+  expect(cookies.map((c) => c.name).sort()).toEqual(['_ga', '_ga_YRDCN8VZB6'])
+  for (const c of cookies) {
+    expect(c.domain).toMatch(/^\.?cloudrent\.me$|^www\.cloudrent\.me$/)
+    expect(c.expires - now).toBeLessThanOrEqual(2 * 366 * 86400)
+  }
+})
