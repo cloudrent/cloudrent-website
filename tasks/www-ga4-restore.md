@@ -343,7 +343,13 @@ Logged in "Production verification activity log" above, including the two diagno
 ### Order (Ron)
 1. Review and merge the app hotfix, then deploy the app to production.
 2. App check: `APP_PRODUCTION_CHECK=1 npx playwright test --config=playwright.ga4.config.ts tests/ga4/app-production.ga4.spec.ts`. Send me the output.
-3. Website preview tests, 20, on the preview for this commit, with the bypass secret.
+3. Website preview tests, 20, on the preview for `94dd01b` (https://cloudrent-website-e773ebj4a-cloud-rent.vercel.app), with the bypass secret:
+   ```
+   cd ~/worktrees-website/www-ga4-restore
+   read -rs "VERCEL_AUTOMATION_BYPASS_SECRET?Bypass secret: " && export VERCEL_AUTOMATION_BYPASS_SECRET && echo
+   PREVIEW_URL=https://cloudrent-website-e773ebj4a-cloud-rent.vercel.app npx playwright test --config=playwright.ga4.config.ts tests/ga4/preview.ga4.spec.ts
+   unset VERCEL_AUTOMATION_BYPASS_SECRET
+   ```
 4. Merge `feat/www-ga4-restore` into main with `--no-ff`. Vercel deploys production.
 5. Website check: `PRODUCTION_CHECK=1 npx playwright test --config=playwright.ga4.config.ts tests/ga4/production.ga4.spec.ts`. Send me the output.
 
