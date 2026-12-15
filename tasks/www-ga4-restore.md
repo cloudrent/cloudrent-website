@@ -269,7 +269,13 @@ I will record the run window here. If any GA4 event ever reaches Google (none sh
 - `git merge-tree HEAD origin/main`: clean, and origin/main has no new commits.
 
 ### Merge and deployment (Ron)
-1. Run the 20 preview tests on the new preview with the bypass secret.
+1. Run the 20 preview tests on the preview for `683949c`, with the bypass secret:
+   ```
+   cd ~/worktrees-website/www-ga4-restore
+   read -rs "VERCEL_AUTOMATION_BYPASS_SECRET?Bypass secret: " && export VERCEL_AUTOMATION_BYPASS_SECRET && echo
+   PREVIEW_URL=https://cloudrent-website-iuqdaqfsn-cloud-rent.vercel.app npx playwright test --config=playwright.ga4.config.ts tests/ga4/preview.ga4.spec.ts
+   unset VERCEL_AUTOMATION_BYPASS_SECRET
+   ```
 2. Deploy the app hotfix (`tasks/www-ga4-restore/app-analytics-hotfix.md`) first, or decide to accept the opt-out gap on /switch until it ships.
 3. Merge `feat/www-ga4-restore` into main with `--no-ff`. Vercel deploys production from main.
 4. Run the production check above and send me the output. I record the window and any events.
