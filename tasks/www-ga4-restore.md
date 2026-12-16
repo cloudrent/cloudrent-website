@@ -78,7 +78,7 @@ Anything that did reach Google is listed here.
 | 2026-12-15 14:06:51 to about 14:09:40 | Runtime test, www.google.com/g/collect not yet blocked | 8 page views (table above) | Yes: see "Test page views to exclude" |
 | 2026-12-15 about 17:30 to 17:36 | Runtime test, /td not yet blocked | 1 tag diagnostics beacon for www.cloudrent.me/ | None (not a GA4 hit) |
 | 2026-12-15 about 18:57 to 19:04 | Runtime test, /a not yet blocked | 5 tag diagnostics beacons, no page address | None (not a GA4 hit) |
-| (after the app deploy) | app-production.ga4.spec.ts | expected: nothing | to record |
+| 2026-12-16 10:09:56 to 10:11:30 | app-production.ga4.spec.ts against app.cloudrent.me (hotfix merged as 2c869fe4, live bundle main-Clu18SeE.js): 10 passed | Nothing: 8 collection requests recorded and aborted, 0 diagnostics | None |
 | (after the website deploy) | production.ga4.spec.ts | expected: nothing | to record |
 
 
