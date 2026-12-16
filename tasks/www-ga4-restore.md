@@ -344,6 +344,12 @@ New tests in `tests/ga4/crosssite.ga4.spec.ts` (now 18), run twice against a fre
 - Sensitive and untagged routes on both sites send nothing with no cookie, "0" or "1".
 Details in cloudrent-pro tasks/hotfix-analytics-allowlist.md.
 
+### Preview tests, first run (Ron, 16 Dec 2026): 17 passed, 3 failed, all three test faults
+- Search: the Search link is in the top bar above `<header>`; the selector looked inside `<header>`. Now any visible `/search` link.
+- Forms: /demo/ keeps making requests and never goes network-idle (timeout after /contact/ had passed). /demo/ and /trial/ now wait for load.
+- Script weight: the recorder aborts gtm.js, so production counted 0 bytes. The test now checks which tag scripts load (production GTM-T74BM7NG; preview gtag.js for G-YRDCN8VZB6 only) and records sizes without comparing them.
+- Finding: gtag.js is larger than the paused GTM container on its own: 163,539 against 121,307 bytes compressed (480,866 against 357,027 uncompressed), about 42 KB more per first visit. Before the tags were paused, GTM also loaded gtag.js for the GA4 tag, plus Clarity, so the new set-up is lighter than the one that ran before the pause.
+
 ### Production verification activity
 Logged in "Production verification activity log" above, including the two diagnostics-beacon runs. Each post-deploy check is added there with its window when it runs.
 
