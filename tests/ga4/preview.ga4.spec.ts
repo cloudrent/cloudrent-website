@@ -29,15 +29,22 @@ async function servePreviewAsWww(context: BrowserContext): Promise<void> {
   await context.route(`${WWW}/**`, async (route) => {
     const req = route.request()
     const url = req.url().replace(WWW, PREVIEW_URL!)
-    const response = await route.fetch({
-      url,
-      headers: { ...req.headers(), 'x-vercel-protection-bypass': BYPASS! },
-      maxRedirects: 0,
-    })
-    const headers = response.headers()
-    // A redirect from the preview names the preview host: point it back at www.
-    if (headers.location) headers.location = headers.location.replace(PREVIEW_URL!, WWW)
-    await route.fulfill({ response, headers })
+    try {
+      const response = await route.fetch({
+        url,
+        headers: { ...req.headers(), 'x-vercel-protection-bypass': BYPASS! },
+        maxRedirects: 0,
+      })
+      const headers = response.headers()
+      // A redirect from the preview names the preview host: point it back at www.
+      if (headers.location) headers.location = headers.location.replace(PREVIEW_URL!, WWW)
+      await route.fulfill({ response, headers })
+    } catch {
+      // Usually the page closed with a request in flight. Playwright's error text includes the
+      // request headers, bypass secret included, so it is never rethrown or printed. A real
+      // failure still shows: the request is aborted and the page's own checks fail.
+      await route.abort('failed').catch(() => {})
+    }
   })
 }
 
@@ -53,7 +60,8 @@ test.beforeEach(async ({ context }) => {
   await servePreviewAsWww(context)
 })
 
-test.afterEach(() => {
+test.afterEach(async ({ context }) => {
+  await context.unrouteAll({ behavior: 'ignoreErrors' })
   expect(rec.forbidden).toEqual([])
   expect(diagnosticsProblems(rec)).toEqual([])
   for (const hit of rec.hits) expect(hit.raw, hit.raw).not.toMatch(PERSONAL)
@@ -195,7 +203,7 @@ test('forms still render (not submitted)', async ({ page }) => {
 test('a preview host itself is a dry run: nothing loads or sends', async ({ page, context }) => {
   // The bypass header goes to the preview host only, never to any other host.
   await context.route(`${PREVIEW_URL}/**`, (route) =>
-    route.continue({ headers: { ...route.request().headers(), 'x-vercel-protection-bypass': BYPASS! } }),
+    route.continue({ headers: { ...route.request().headers(), 'x-vercel-protection-bypass': BYPASS! } }).catch(() => route.abort('failed').catch(() => {})),
   )
   await page.goto(`${PREVIEW_URL}/pricing/`, { waitUntil: 'networkidle' })
   await quietPeriod()
@@ -222,7 +230,10 @@ test('SEO metadata is unchanged from production', async () => {
   for (const path of ['/', '/pricing/', '/features/', '/contact/', '/demo/', '/equipment-rental-software/', '/posts/', '/privacy/']) {
     const [a, b] = await Promise.all([
       prod.get(`${WWW}${path}`).then((r) => r.text()),
-      preview.get(`${PREVIEW_URL}${path}`).then((r) => r.text()),
+      // A request error's text includes the headers: rethrow without the bypass secret.
+      preview.get(`${PREVIEW_URL}${path}`).then((r) => r.text()).catch((e: Error) => {
+        throw new Error(String(e?.message ?? e).replaceAll(BYPASS!, '[bypass secret]'))
+      }),
     ])
     const prodMeta = await headMetadata(a)
     const previewMeta = await headMetadata(b.replaceAll(PREVIEW_URL!, WWW))
