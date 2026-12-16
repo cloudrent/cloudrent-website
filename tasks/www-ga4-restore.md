@@ -79,7 +79,11 @@ Anything that did reach Google is listed here.
 | 2026-12-15 about 17:30 to 17:36 | Runtime test, /td not yet blocked | 1 tag diagnostics beacon for www.cloudrent.me/ | None (not a GA4 hit) |
 | 2026-12-15 about 18:57 to 19:04 | Runtime test, /a not yet blocked | 5 tag diagnostics beacons, no page address | None (not a GA4 hit) |
 | 2026-12-16 10:09:56 to 10:11:30 | app-production.ga4.spec.ts against app.cloudrent.me (hotfix merged as 2c869fe4, live bundle main-Clu18SeE.js): 10 passed | Nothing: 8 collection requests recorded and aborted, 0 diagnostics | None |
-| (after the website deploy) | production.ga4.spec.ts | expected: nothing | to record |
+| 2026-12-16 and 17, times not recorded (Ron) | preview.ga4.spec.ts against the preview, served as www: 17 passed, then the 3 fixed tests passed on re-runs | Nothing: collection aborted by the recorder; the preview host itself runs in dry run | None |
+| 2026-12-17 07:16:56 to 07:20:25 | production.ga4.spec.ts against www.cloudrent.me (dfdd162): 18 passed, 1 test fault (Google Fonts on /dollar-offer/) | Nothing: collection and diagnostics aborted | None |
+| 2026-12-17 07:20:32 to 07:20:51 | production.ga4.spec.ts, /dollar-offer/ alone (diagnosis) | Nothing | None |
+| 2026-12-17 07:22:22 to 07:22:56 | production.ga4.spec.ts, /dollar-offer/ and forms, after the fix: 2 passed | Nothing | None |
+| 2026-12-17 07:24:53 to 07:26:29 | crosssite-production.ga4.spec.ts against both live sites: 3 passed | Nothing: 4 collection requests and 1 diagnostics beacon aborted | None |
 
 
 ## Network audit (item 3), 2026-12-15
@@ -296,7 +300,6 @@ I will record the run window here. If any GA4 event ever reaches Google (none sh
 4. Run the production check above and send me the output. I record the window and any events.
 5. Optional: remove the unused NEXT_PUBLIC_GTM_ID Vercel env var.
 
-<!-- REPORT START -->
 ## Report: app hotfix first, website aligned to it (2026-12-15)
 Website branch `feat/www-ga4-restore`, worktree `~/worktrees-website/www-ga4-restore`. Not merged, not deployed. The website waits for the app hotfix to be live and verified.
 
@@ -367,4 +370,45 @@ Logged in "Production verification activity log" above, including the two diagno
 5. Website check: `PRODUCTION_CHECK=1 npx playwright test --config=playwright.ga4.config.ts tests/ga4/production.ga4.spec.ts`. Send me the output.
 
 Once the hotfix is on cloudrent-pro main, the website parity tests pass against `~/cloudrent-pro` again without `CLOUDRENT_PRO_DIR`, after ~/cloudrent-pro is updated to main.
+
+<!-- REPORT START -->
+## Report: deployed and verified in production, project closed (2026-12-17)
+
+### Final versions
+- App: cloudrent-pro main merge `2c869fe4` (hotfix/analytics-allowlist, 16 Dec 06:44 AEST), live on app.cloudrent.me with bundle `main-Clu18SeE.js` (checked 16 Dec and 17 Dec). The API version endpoint was not read by CC (blocked by cc-guard); later hotfix merges on main also contain it.
+- Website: cloudrent-website main merge `dfdd162` (feat/www-ga4-restore), Vercel production deploy successful 17 Dec. Served HTML has no GTM-T74BM7NG, gtm.js, Ads or Clarity.
+
+### Production verification, all with collection and diagnostics aborted
+| Check | Result |
+|---|---|
+| App production check (app-production.ga4.spec.ts), 16 Dec 10:09:56 to 10:11:30 | 10 passed |
+| Website preview tests (preview.ga4.spec.ts, Ron) | 20 passed (17 first run; 3 test faults fixed and re-run) |
+| Website production check (production.ga4.spec.ts), 17 Dec 07:16:56 to 07:22:56 | 19 passed (1 test fault fixed and re-run) |
+| Cross-subdomain opt-out on the live sites (crosssite-production.ga4.spec.ts), 17 Dec 07:24:53 to 07:26:29 | 3 passed |
+
+Covered:
+- Clean page views and campaign attribution: the approved values are kept, and unknown values are dropped.
+- Sensitive routes on both sites send nothing.
+- No GTM, Ads or Clarity.
+- GPC, DNT and the opt-out are respected, both sites in both directions, including tabs that are already open.
+- Forms render, and the booking settings load. Nothing was submitted.
+
+### Reporting exclusions (final)
+- The only GA4 events to exclude are the 8 page views of 15 Dec 2026, 14:06:51 to about 14:09:40 AEST (see "Test page views to exclude from campaign reporting (item 7)").
+- No other verification run sent anything to GA4. The full log is in "Production verification activity log".
+
+### Test faults fixed during verification (no site or app code changed)
+- **Search test:** the Search link is in the top bar, not inside `<header>`.
+- **Forms test:** `/demo/` is never network-idle and has no `<main>`. The test now checks the heading and the booking calendar.
+- **Tag scripts test:** the recorder blocked `gtm.js`, so production counted 0 bytes. The test now checks which scripts load and records their sizes.
+  - Finding: gtag.js is 163,539 bytes compressed, against 121,307 for the paused GTM container.
+- **Preview proxy:** a Playwright error printed the Vercel bypass secret (in Ron's terminal and in the CC conversation). Errors no longer include it. Ron is replacing the secret now that the tests have passed.
+- **Production check, `/dollar-offer/`:** it loads Google Fonts, and has done since before this work. Fonts are not analytics, and the check now allows them.
+
+### Separate follow-ups (not part of this project)
+- **Privacy review:** reCAPTCHA (recorded earlier) and Google Fonts. `/dollar-offer/` imports `fonts.googleapis.com`, and the layouts preconnect to it, which sends the visitor's IP to Google.
+- **TypeScript errors in the app:** roadmap CR-077.
+- **Test-only commits on feat/www-ga4-restore after the merge** (fixes above and the new cross-site production check): merge when convenient. No site change.
+
+Analytics remediation: closed, 17 Dec 2026.
 <!-- REPORT END -->
