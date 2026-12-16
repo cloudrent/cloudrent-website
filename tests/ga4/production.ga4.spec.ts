@@ -39,8 +39,8 @@ test.afterEach(() => {
   console.log(`collection requests recorded and aborted: ${rec.hits.length}`)
 })
 
-async function open(page: Page, path: string, referer?: string): Promise<void> {
-  await page.goto(`${WWW}${path}`, { waitUntil: 'networkidle', ...(referer ? { referer } : {}) })
+async function open(page: Page, path: string, referer?: string, waitUntil: 'networkidle' | 'load' = 'networkidle'): Promise<void> {
+  await page.goto(`${WWW}${path}`, { waitUntil, ...(referer ? { referer } : {}) })
 }
 
 const switchLinks = (page: Page) =>
@@ -149,10 +149,13 @@ test('forms render and their settings load (nothing submitted)', async ({ page }
   await open(page, '/contact/')
   await expect(page.locator('input[type="email"]').first()).toBeVisible()
   await expect(page.locator('textarea').first()).toBeVisible()
-  await open(page, '/demo/')
-  await expect(page.locator('main')).toContainText(/demo/i)
-  await open(page, '/trial/')
-  await expect(page.locator('a, button').filter({ hasText: /trial|start|get started/i }).first()).toBeVisible()
+  // /demo/ keeps making requests (never network-idle) and has no <main>: check its heading and calendar.
+  await open(page, '/demo/', undefined, 'load')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/demo/i)
+  await expect(page.getByRole('heading', { name: /\b20\d\d$/ }).first()).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('button:not([disabled])').filter({ hasText: /^\d{1,2}$/ }).first()).toBeVisible({ timeout: 15_000 })
+  await open(page, '/trial/', undefined, 'load')
+  await expect(page.locator('a:visible, button:visible').filter({ hasText: /trial|start|get started/i }).first()).toBeVisible()
   const api = await playwrightRequest.newContext()
   const settings = await api.get(`${WWW}/api/booking/settings/?type=demo`)
   expect(settings.status()).toBe(200)

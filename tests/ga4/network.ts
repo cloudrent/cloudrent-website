@@ -128,7 +128,13 @@ export const PERSONAL = /jane|smith|probe|example\.com|%40|@|token|secret|access
 /** Every Google request must be the gtag.js load or a recorded and aborted collection request. */
 export function unexpectedGoogle(rec: Recorder): string[] {
   return rec.thirdParty.filter(
-    (u) => !/^https:\/\/www\.googletagmanager\.com\/gtag\/js\?/.test(u) && !isCollection(new URL(u)) && !isTagDiagnostics(new URL(u)),
+    // Google Fonts (fonts.googleapis.com, fonts.gstatic.com) is not analytics. /dollar-offer/ has
+    // imported it since before this work; it is a separate privacy review item, like reCAPTCHA.
+    (u) =>
+      !/^https:\/\/www\.googletagmanager\.com\/gtag\/js\?/.test(u) &&
+      !/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u) &&
+      !isCollection(new URL(u)) &&
+      !isTagDiagnostics(new URL(u)),
   )
 }
 
