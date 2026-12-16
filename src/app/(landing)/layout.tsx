@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { cn } from '@/utilities/ui'
 import { Inter } from 'next/font/google'
+import { draftMode } from 'next/headers'
 import React from 'react'
 
 const inter = Inter({
@@ -9,7 +10,7 @@ const inter = Inter({
   variable: '--font-inter',
   display: 'swap',
 })
-import { GoogleTagManager, GoogleTagManagerNoscript } from '@/components/GoogleTagManager'
+import { GoogleAnalytics } from '@/components/GoogleAnalytics'
 import { OrganizationSchema } from '@/components/StructuredData'
 import { Providers } from '@/providers'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
@@ -21,6 +22,8 @@ import { getServerSideURL } from '@/utilities/getURL'
  * Used for Google Ads landing pages where we want focused conversion
  */
 export default async function LandingLayout({ children }: { children: React.ReactNode }) {
+  const { isEnabled } = await draftMode()
+
   return (
     <html className={inter.variable} lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
@@ -37,8 +40,8 @@ export default async function LandingLayout({ children }: { children: React.Reac
         <OrganizationSchema />
       </head>
       <body className="relative">
-        <GoogleTagManager />
-        <GoogleTagManagerNoscript />
+        {/* GA4 for public pages; never for editors previewing drafts */}
+        {!isEnabled && <GoogleAnalytics />}
         {/* Global Background */}
         <div className="fixed inset-0 -z-10 bg-[#0a0a1a]">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-brand-purple/20 via-[#0a0a1a] to-[#0a0a1a]" />

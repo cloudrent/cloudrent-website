@@ -2,7 +2,6 @@ import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
 
 import {
-  CAMPAIGN_URL,
   OFFER_ENDS_LABEL,
   OFFER_TERMS,
   ONBOARDING_LABEL,
@@ -11,6 +10,8 @@ import {
   PROMO_PRICE,
   STANDARD_PRICE,
 } from '@/campaigns/dec2026Switch'
+
+import { SwitchCampaignLink } from './SwitchCampaignLink'
 
 import './switch-home.css'
 
@@ -46,9 +47,9 @@ export function SwitchHomeHero() {
               <b>{STANDARD_PRICE}</b>
             </div>
           </div>
-          <a className="gold-button hero-cta" href={CAMPAIGN_URL}>
+          <SwitchCampaignLink className="gold-button hero-cta">
             {PRIMARY_CTA} <ArrowRight size={22} aria-hidden="true" />
-          </a>
+          </SwitchCampaignLink>
           <div className="hero-migration-reassurance">
             <strong>Worried about moving your data?</strong>
             <span>Our AI-assisted migration team helps you make the switch.</span>

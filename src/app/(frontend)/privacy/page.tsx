@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Shield } from 'lucide-react'
 import Link from 'next/link'
+import { AnalyticsChoice } from '@/components/AnalyticsChoice'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 
 export const metadata: Metadata = {
@@ -33,7 +34,7 @@ export default function PrivacyPage() {
               Your privacy matters
             </div>
             <h1 className="mb-4 text-4xl font-bold md:text-5xl">Privacy Policy</h1>
-            <p className="text-gray-400">Last updated: February 2026</p>
+            <p className="text-gray-400">Last updated: December 2026</p>
           </div>
         </section>
 
@@ -63,7 +64,7 @@ export default function PrivacyPage() {
                 <li><strong>Usage Data:</strong> How you interact with the platform, features used, and pages visited.</li>
                 <li><strong>Device Information:</strong> Browser type, operating system, device identifiers, and IP address.</li>
                 <li><strong>Location Data:</strong> GPS data when using mobile app features that require location (with your permission).</li>
-                <li><strong>Cookies:</strong> We use cookies and similar technologies to maintain sessions and improve user experience.</li>
+                <li><strong>Cookies:</strong> We use cookies and similar technologies to maintain sessions and improve user experience. On this website, Google Analytics also uses cookies to count visits (see <a href="#analytics">Analytics choices</a>).</li>
               </ul>
 
               <h2>3. How We Use Your Information</h2>
@@ -128,8 +129,12 @@ export default function PrivacyPage() {
                 <li><strong>Xero:</strong> Accounting integration</li>
                 <li><strong>Google Maps:</strong> Location and mapping services</li>
                 <li><strong>Firebase/Supabase:</strong> Authentication and database services</li>
+                <li><strong>Google Analytics:</strong> Visit statistics for this website (see Analytics choices below)</li>
               </ul>
               <p>These services have their own privacy policies, and we encourage you to review them.</p>
+
+              <h3 id="analytics">Analytics choices</h3>
+              <AnalyticsChoice />
 
               <h2>9. Children&apos;s Privacy</h2>
               <p>
