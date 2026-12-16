@@ -184,9 +184,12 @@ test('forms still render (not submitted)', async ({ page }) => {
   await expect(page.locator('textarea').first()).toBeVisible()
   // The booking page keeps making requests, so it never goes network-idle.
   await open(page, '/demo/', undefined, 'load')
-  await expect(page.locator('main')).toContainText(/demo/i)
+  // The page has no <main>: check its heading and that the booking calendar offers a day.
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/demo/i)
+  await expect(page.getByRole('heading', { name: /\b20\d\d$/ }).first()).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('button:not([disabled])').filter({ hasText: /^\d{1,2}$/ }).first()).toBeVisible({ timeout: 15_000 })
   await open(page, '/trial/', undefined, 'load')
-  await expect(page.locator('a, button').filter({ hasText: /trial|start|get started/i }).first()).toBeVisible()
+  await expect(page.locator('a:visible, button:visible').filter({ hasText: /trial|start|get started/i }).first()).toBeVisible()
 })
 
 test('a preview host itself is a dry run: nothing loads or sends', async ({ page, context }) => {
